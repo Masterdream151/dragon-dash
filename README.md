@@ -26,7 +26,7 @@ You can also hold the mouse left or right of Dart to steer. Steering has three l
 - Rivals with their own racing styles
 - XP and stat points, Toasty's Shop, gear and skins
 - A funk soundtrack with a different groove for each world
-- Progress saved in the browser with `localStorage`
+- Progress saved in the browser with `localStorage`, plus a save code to carry it to another phone or browser
 
 ## Change it
 

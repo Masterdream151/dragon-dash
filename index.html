@@ -45,14 +45,13 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 #title h1 span{display:block}#title h1 span+span{margin-left:.6em}
 #title nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(420px,100%)}#title nav .big:first-child{grid-column:1/-1;min-height:64px;font-size:27px}
 #title nav .big{font-size:18px;padding:0 8px}
-@media(max-height:460px){#title{padding:22px 16px 14px}#title h1{font-size:46px}#title h1 span{display:inline}#title h1 span+span{margin-left:.2em}#title nav{width:min(680px,100%);grid-template-columns:1.4fr 1fr 1fr 1fr}#title nav .big:first-child{grid-column:auto;min-height:52px;font-size:20px}}
+@media(max-height:460px){#title{padding:22px 16px 14px}#title h1{font-size:46px}#title h1 span{display:inline}#title h1 span+span{margin-left:.2em}#title nav{width:min(760px,100%);grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}#title nav .big{font-size:16px}#title nav .big:first-child{grid-column:auto;min-height:52px;font-size:20px}}
 .top{position:fixed;top:10px;right:10px;display:flex;gap:9px}
 </style>
 <section id="title" hidden>
   <h1><span>DRAGON</span><span>DASH</span></h1>
-  <nav><button class="big" data-go="map">Play campaign</button><button class="big alt" data-go="shop">Toasty's Shop</button><button class="big alt" data-go="stats">Dart's stats</button><button class="big alt" data-go="settings" style="grid-column:1/-1" id="tSet">Settings</button></nav>
+  <nav><button class="big" data-go="map">Play campaign</button><button class="big alt" data-go="shop">Toasty's Shop</button><button class="big alt" data-go="stats">Dart's stats</button><button class="big alt" data-go="code">Save code</button><button class="big alt" data-go="settings">Settings</button></nav>
 </section>
-<style>@media(max-height:460px){#tSet{grid-column:auto!important}}</style>
 <div class="top">
   <button class="ico" id="bSound" aria-label="All sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z" fill="#3b1f0e"/><path id="sndOn" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path id="sndOff" d="M16 9l6 6M22 9l-6 6"/></svg></button>
   <button class="ico" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></svg></button>
@@ -126,7 +125,14 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 #sum{display:grid;gap:2px;padding:10px 14px;border-radius:14px;background:#f0dcab;font-size:15px}#sum span{display:grid;grid-template-columns:1fr 84px 78px;text-align:right}#sum span>:first-child{text-align:left}#sum span:last-child{font:400 18px/1.4 var(--show);border-top:2px solid #b9955c}
 </style>
 <div class="veil" id="settings" hidden><div class="panel" role="dialog" aria-label="Settings"><h2>Settings</h2><button class="sw" data-sw="sfx">Sound effects<b></b></button><button class="sw" data-sw="music">Music<b></b></button><div class="seg" role="radiogroup" aria-label="Steering sensitivity"><span>Steering</span><button role="radio" data-steer="calm">Calm</button><button role="radio" data-steer="normal">Normal</button><button role="radio" data-steer="quick">Quick</button></div><button class="sw" data-sw="touch">Touch controls<b></b></button><p class="how"></p>
-  <button class="big bad" id="reset">Reset save data</button><div id="sure" hidden><p>This erases Dart's level, coins, gear, stars and times. It can't be undone.</p><div class="row" style="margin-top:12px"><button class="big bad" id="yes">Erase it all</button><button class="big alt" id="no">Keep my save</button></div></div><button class="big" data-go="title">Done</button></div></div>
+  <button class="big alt" data-go="code">Save code</button><button class="big bad" id="reset">Reset save data</button><div id="sure" hidden><p>This erases Dart's level, coins, gear, stars and times. It can't be undone.</p><div class="row" style="margin-top:12px"><button class="big bad" id="yes">Erase it all</button><button class="big alt" id="no">Keep my save</button></div></div><button class="big" data-go="title">Done</button></div></div>
+<style>
+#code textarea{display:block;width:100%;height:92px;padding:10px 12px;border:3px solid var(--wood);border-radius:14px;background:#fff;color:var(--ink);font:700 16px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:none;overflow-wrap:anywhere;word-break:break-all;user-select:text;-webkit-user-select:text}
+#code textarea:focus{outline:4px solid var(--gold)}#code label{text-align:left;font:400 20px/1.1 var(--show)}#code hr{width:100%;margin:2px 0;border:0;border-top:3px dashed #d3b579}#found{padding:10px 12px;border-radius:14px;background:#f0dcab}#found.err{background:#ffd3c4}
+</style>
+<div class="veil" id="code" hidden><div class="panel" role="dialog" aria-label="Save code"><h2>Save code</h2><p id="mine"></p>
+  <label for="out">Your code</label><textarea id="out" readonly spellcheck="false"></textarea><button class="big" id="copy">Copy code</button><hr>
+  <label for="codeIn">Load a code</label><textarea id="codeIn" placeholder="Paste your code here" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off"></textarea><p id="found" role="status" hidden></p><button class="big alt" id="load" disabled>Load this save</button><button class="big alt" data-go="title">Done</button></div></div>
 <div class="veil" id="pause" hidden><div class="panel" role="dialog" aria-label="Paused"><h2>Paused</h2><p class="how"></p><button class="sw" data-sw="sfx">Sound effects<b></b></button><button class="sw" data-sw="music">Music<b></b></button><div class="seg" role="radiogroup" aria-label="Steering sensitivity"><span>Steering</span><button role="radio" data-steer="calm">Calm</button><button role="radio" data-steer="normal">Normal</button><button role="radio" data-steer="quick">Quick</button></div>
   <div class="row"><button class="big" id="resume">Resume</button><button class="big alt" id="restart">Restart</button><button class="big alt" data-go="map">World map</button><button class="big alt" data-go="shop">Shop</button></div></div></div>
 <div class="veil" id="results" hidden><div class="panel" role="dialog" aria-label="Race results"><h2 id="rTitle"></h2><div class="stars" id="rStars"></div><p id="rSub"></p><div id="lvup" hidden></div><div id="pod"></div><ol id="rList"></ol><div id="sum"></div>
@@ -201,10 +207,30 @@ const Save = {
   fresh: () => ({ v: 2, coins: 0, xp: 0, level: 1, points: 0, stats: { speed: 1, strength: 1, agility: 1 }, abilities: { fire: 1, shield: 0, dash: 0, gust: 0 }, equip: "fire", gear: {}, skins: { emerald: 1 }, skin: "emerald", stars: {}, best: {}, sfx: true, music: true, touch: "auto", steer: "normal", last: 0, races: 0 }),
   data: null,
   load() {
-    this.data = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem("dragon-dash") || "{}"); } catch (e) { o = {}; }
+    let o; try { o = JSON.parse(localStorage.getItem("dragon-dash") || "{}"); } catch (e) { o = {}; }
     if (!o || typeof o !== "object") o = {}; if (!o.v) { o = { coins: o.scales || 0, best: o.best || {}, sfx: o.sound !== false, music: o.sound !== false }; }
-    for (const k in this.data) if (o[k] !== undefined && typeof o[k] === typeof this.data[k]) this.data[k] = typeof o[k] === "object" ? { ...this.data[k], ...o[k] } : o[k];
-    const d = this.data, num = (v, a, b) => Number.isFinite(v) ? clamp(Math.floor(v), a, b) : a; d.coins = num(d.coins, 0, 1e7); d.level = num(d.level, 1, 30); d.points = num(d.points, 0, 60); d.xp = num(d.xp, 0, 1e5); for (const k in d.stats) d.stats[k] = num(d.stats[k], 1, 20); d.last = num(d.last, 0, 24); if (!SKINS[d.skin]) d.skin = "emerald"; if (!ABILITIES[d.equip]) d.equip = "fire";
+    this.data = this.clean(o);
+  },
+  /* anything read from storage or a save code passes through here, so bad values can't break the game */
+  clean(o) {
+    const d = this.fresh(); for (const k in d) if (o[k] !== undefined && typeof o[k] === typeof d[k]) d[k] = typeof o[k] === "object" ? { ...d[k], ...o[k] } : o[k];
+    const num = (v, a, b) => Number.isFinite(v) ? clamp(Math.floor(v), a, b) : a; d.coins = num(d.coins, 0, 1e7); d.level = num(d.level, 1, 30); d.points = num(d.points, 0, 60); d.xp = num(d.xp, 0, 1e5); for (const k in d.stats) d.stats[k] = num(d.stats[k], 1, 20); d.last = num(d.last, 0, 24); if (!SKINS[d.skin]) d.skin = "emerald"; if (!d.skins[d.skin]) d.skin = "emerald"; if (!d.abilities[d.equip]) d.equip = "fire"; return d;
+  },
+  /* Save code: every number in base 36, joined with dashes, last field is a checksum that catches
+     typos. Best times are four digits each, in hundredths of a second. Fields are in this fixed order, so if the campaign, gear or skin lists ever change,
+     raise the DD1 version and keep a reader for the old one. */
+  code() {
+    const d = this.data, n = v => Math.max(0, Math.round(v || 0)).toString(36), own = (list, have) => Object.keys(list).reduce((a, k, i) => a + (have[k] ? 1 << i : 0), 0), at = (list, k) => Math.max(0, Object.keys(list).indexOf(k));
+    const f = [d.coins, d.xp, d.level, d.points, d.stats.speed, d.stats.strength, d.stats.agility, ...Object.keys(ABILITIES).map(k => d.abilities[k]), at(ABILITIES, d.equip), own(GEAR, d.gear), own(SKINS, d.skins), at(SKINS, d.skin), d.last, d.races, at(STEER, d.steer), (d.sfx ? 1 : 0) + (d.music ? 2 : 0)].map(n);
+    f.push("s" + TRACKS.map(t => d.stars[t.id] || 0).join("").replace(/0+$/, ""), "t" + TRACKS.map(t => n(Math.min((d.best[t.id] || 0) * 100, 36 ** 4 - 1)).padStart(4, "0")).join("").replace(/(0000)+$/, "")); const body = "dd1-" + f.join("-"); return (body + "-" + this.sum(body)).toUpperCase();
+  },
+  sum(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); },
+  /* returns a clean save, or null if the code is damaged or incomplete */
+  decode(text) {
+    const s = String(text).toLowerCase().replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^a-z0-9-]/g, ""), cut = s.lastIndexOf("-"), body = s.slice(0, cut); if (!s.startsWith("dd1-") || s.slice(cut + 1) !== this.sum(body)) return null;
+    const f = body.split("-").slice(1); if (f.length !== 21) return null; const v = f.map(q => parseInt(q, 36)), pick = (list, bits) => Object.fromEntries(Object.keys(list).filter((k, i) => bits >> i & 1).map(k => [k, 1])), key = (list, i) => Object.keys(list)[i], stars = {}, best = {};
+    const S = f[19].slice(1), B = f[20].slice(1); TRACKS.forEach((t, i) => { const a = clamp(+S[i] || 0, 0, 3), b = parseInt(B.slice(i * 4, i * 4 + 4), 36) || 0; if (a) stars[t.id] = a; if (b) best[t.id] = b / 100; });
+    return this.clean({ coins: v[0], xp: v[1], level: v[2], points: v[3], stats: { speed: v[4], strength: v[5], agility: v[6] }, abilities: Object.fromEntries(Object.keys(ABILITIES).map((k, i) => [k, clamp(v[7 + i] || 0, 0, 5)])), equip: key(ABILITIES, v[11]), gear: pick(GEAR, v[12]), skins: { emerald: 1, ...pick(SKINS, v[13]) }, skin: key(SKINS, v[14]), last: v[15], races: v[16], steer: key(STEER, v[17]), sfx: !!(v[18] & 1), music: !!(v[18] & 2), touch: this.data.touch, stars, best });
   },
   store() { try { localStorage.setItem("dragon-dash", JSON.stringify(this.data)); } catch (e) {} },
   reset() { const { sfx, music, touch, steer } = this.data; this.data = { ...this.fresh(), sfx, music, touch, steer }; this.store(); }
@@ -1459,11 +1485,11 @@ class Game {
   /* ---- screens ---- */
   go(name) {
     if (name === "back") name = this.back; if (name === "shop" || name === "stats") { if (this.screen !== "shop" && this.screen !== "stats") this.back = this.screen === "title" ? "title" : "map"; }
-    for (const i of [...PAGES, "settings", "pause", "results", "pads", "bPause"]) $(i).hidden = true; this.input.active = false; this.input.clear(); this.paused = false; this.after = null; this.slow = 0; this.hud.msg = null; this.pics = []; this.pend = null; this.screen = name; $("bSound").hidden = name !== "title";
+    for (const i of [...PAGES, "settings", "code", "pause", "results", "pads", "bPause"]) $(i).hidden = true; this.input.active = false; this.input.clear(); this.paused = false; this.after = null; this.slow = 0; this.hud.msg = null; this.pics = []; this.pend = null; this.screen = name; $("bSound").hidden = name !== "title";
     if (name === "race") return; $(name).hidden = false; $(name).scrollTop = 0; $$(".coins").forEach(e => { e.innerHTML = '<canvas width="36" height="40"></canvas>' + Save.data.coins; e.firstChild.getContext("2d").drawImage(Art.sprites.scale, 0, 0, 36, 40); });
-    if (name === "title" || name === "settings") { if (name === "settings") $("title").hidden = false; if (!this.race || this.race.state !== "attract") this.race = new Race(this.track(this.sel), this.camera, this, this.input, true); } else this.race = null;
+    const over = name === "settings" || name === "code"; if (name === "title" || over) { if (over) $("title").hidden = false; if (!this.race || this.race.state !== "attract") this.race = new Race(this.track(this.sel), this.camera, this, this.input, true); } else this.race = null;
     if (name === "settings") { $("sure").hidden = true; $("reset").hidden = false; } this.switches(); this.sound.setSong(this.screen === "map" ? this.world : TRACKS[this.sel].world, 0);
-    if (name === "map") this.drawMap(true); if (name === "shop") { this.quipT = 0; this.pics = [t => Art.toasty($("toasty"), t)]; this.drawShop(); } if (name === "stats") this.drawStats();
+    if (name === "code") this.drawCode(); if (name === "map") this.drawMap(true); if (name === "shop") { this.quipT = 0; this.pics = [t => Art.toasty($("toasty"), t)]; this.drawShop(); } if (name === "stats") this.drawStats();
   }
   start(i = this.sel) {
     if (!unlocked(i)) return; this.sel = i; this.world = TRACKS[i].world; Save.data.last = i; Save.store(); this.go("race"); this.sound.wake(); this.sound.setSong(TRACKS[i].world, 1); this.sound.step = 0; this.input.active = true; $("bPause").hidden = false; this.race = new Race(this.track(i), this.camera, this, this.input, false); this.syncTouch(); if (document.activeElement) document.activeElement.blur(); this.canvas.focus({ preventScroll: true });
@@ -1503,7 +1529,14 @@ class Game {
     $("srows").innerHTML = Object.entries(STATS).map(([k, s]) => { const A = s.rows(now), B = s.rows(then), preview = left > 0 && !p[k] && d.stats[k] < 20 ? s.rows(dartStats({ ...plus, [k]: plus[k] + 1 })) : null; return `<div class="box stat" style="--c:${s.color}"><h3><span>${s.name}</span><span>${plus[k]}/20</span></h3><div class="lv">${Array.from({ length: 20 }, (_, i) => `<i class="${i < d.stats[k] ? "on" : i < plus[k] ? "new" : ""}"></i>`).join("")}</div><ul>${A.map((r, i) => { const b = p[k] ? B[i][1] : preview ? preview[i][1] : r[1]; return `<li><span>${r[0]}</span><b>${b !== r[1] ? r[1] + " → " + b : r[1]}</b></li>`; }).join("")}</ul><div class="pm"><button class="big alt" data-pm="-1" data-k="${k}" aria-label="Take a point from ${s.name}" ${p[k] ? "" : "disabled"}>−</button><button class="big" data-pm="1" data-k="${k}" aria-label="Add a point to ${s.name}" ${left > 0 && plus[k] < 20 ? "" : "disabled"}>+</button></div></div>`; }).join("");
     $("save").disabled = !used; $("save").textContent = used ? "Confirm " + used + (used === 1 ? " point" : " points") : left ? "Add points above" : "Win XP to level up"; $$("[data-pm]").forEach(b => b.onclick = () => { p[b.dataset.k] += +b.dataset.pm; this.sound.play("tap"); this.drawStats(); }); const spec = { ...DART, ...SKINS[d.skin] }; this.pics = [t => Art.portrait($("dartPic"), spec, t)];
   }
+  /* ---- save codes: carry progress to another browser or phone ---- */
+  brief(d) { return "Level " + d.level + ", " + d.coins + (d.coins === 1 ? " coin, " : " coins, ") + Object.values(d.stars).reduce((a, b) => a + b, 0) + " stars, " + TRACKS.filter(t => d.stars[t.id]).length + " of 25 tracks beaten"; }
+  drawCode() { $("mine").textContent = this.brief(Save.data) + ". Copy a new code whenever you want to save this point."; $("out").value = Save.code(); $("codeIn").value = ""; $("copy").textContent = "Copy code"; this.readCode(); }
+  readCode() { const t = $("codeIn").value.trim(), d = t ? Save.decode(t) : null; this.incoming = d; $("found").hidden = !t; $("found").className = d ? "" : "err"; $("found").textContent = d ? "Found: " + this.brief(d) + ". Loading it replaces the progress in this browser." : "That code isn't complete. Copy the whole thing and paste it again."; $("load").disabled = !d; }
   wire() {
+    $("codeIn").oninput = () => this.readCode(); $("out").onfocus = () => $("out").select();
+    $("copy").onclick = async () => { let ok = false; try { await navigator.clipboard.writeText($("out").value); ok = true; } catch (e) { $("out").focus(); $("out").setSelectionRange(0, 9999); try { ok = document.execCommand("copy"); } catch (_) {} } $("copy").textContent = ok ? "Copied!" : "Hold the code to copy it"; };
+    $("load").onclick = () => { if (!this.incoming) return; Save.data = this.incoming; Save.store(); this.sound.apply(); this.sound.play("level"); this.sel = Math.min(Save.data.last, 24); this.world = TRACKS[this.sel].world; this.race = null; this.go("map"); };
     const d = () => Save.data; if (d().touch !== "auto") this.input.touch = d().touch === "on"; this.syncTouch();
     $$("[data-go]").forEach(b => b.onclick = () => { this.sound.play("tap"); this.go(b.dataset.go); }); $("go").onclick = () => this.start(); $("again").onclick = $("restart").onclick = () => this.start(this.race.track.def.index); $("next").onclick = () => this.res.ups ? this.go("stats") : this.start(this.res.race.track.def.index + 1); $("resume").onclick = () => this.pause(false); $("bPause").onclick = () => this.pause(!this.paused);
     $("save").onclick = () => { for (const k in this.pend) { d().stats[k] += this.pend[k]; d().points -= this.pend[k]; } this.pend = null; Save.store(); this.sound.play("level"); this.drawStats(); }; $$("[data-tab]").forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.sound.play("tap"); this.drawShop(); });
@@ -1511,7 +1544,7 @@ class Game {
     $$(".sw").forEach(b => b.onclick = () => { const k = b.dataset.sw; if (k === "touch") { d().touch = { auto: "on", on: "off", off: "auto" }[d().touch]; this.input.setTouch(matchMedia("(pointer: coarse)").matches); this.syncTouch(); } else d()[k] = !d()[k]; Save.store(); this.sound.wake(); this.sound.apply(); this.switches(); }); $("bSound").onclick = () => { const on = !(d().sfx || d().music); d().sfx = d().music = on; Save.store(); this.sound.wake(); this.sound.apply(); this.switches(); };
     $("reset").onclick = () => { $("reset").hidden = true; $("sure").hidden = false; $("no").focus(); }; $("no").onclick = () => { $("reset").hidden = false; $("sure").hidden = true; }; $("yes").onclick = () => { Save.reset(); this.sel = this.world = 0; this.race = null; this.go("title"); };
     for (const n of ["pointerup", "touchend", "click", "keydown"]) addEventListener(n, () => this.sound.wake(), { passive: true });
-    addEventListener("keydown", e => { if (e.repeat) return; if (e.code === "Escape" || e.code === "KeyP") { if (this.input.active) this.pause(!this.paused); else if (["map", "settings"].includes(this.screen)) this.go("title"); else if (["shop", "stats"].includes(this.screen)) this.go("back"); } const f = document.activeElement; if (e.code === "Enter" && !(f && f.closest("button"))) { if (this.screen === "title") this.go("map"); else if (this.screen === "map") this.start(); } if (this.screen === "map" && /Arrow(Up|Down|Left|Right)/.test(e.code)) { const s = /Up|Left/.test(e.code) ? -1 : 1, n = clamp(this.sel + s, 0, 24); if (unlocked(n)) { e.preventDefault(); this.sel = n; this.world = TRACKS[n].world; this.drawMap(true); } } });
+    addEventListener("keydown", e => { if (e.repeat) return; if (e.code === "Escape" || e.code === "KeyP") { if (this.input.active) this.pause(!this.paused); else if (["map", "settings", "code"].includes(this.screen)) this.go("title"); else if (["shop", "stats"].includes(this.screen)) this.go("back"); } const f = document.activeElement; if (e.code === "Enter" && !(f && f.closest("button"))) { if (this.screen === "title") this.go("map"); else if (this.screen === "map") this.start(); } if (this.screen === "map" && /Arrow(Up|Down|Left|Right)/.test(e.code)) { const s = /Up|Left/.test(e.code) ? -1 : 1, n = clamp(this.sel + s, 0, 24); if (unlocked(n)) { e.preventDefault(); this.sel = n; this.world = TRACKS[n].world; this.drawMap(true); } } });
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.pause(true); this.sound.hush(document.hidden); }); addEventListener("blur", () => { if (!this.input.touch) this.pause(true); });
   }
 }

@@ -23,10 +23,30 @@ const Save = {
   fresh: () => ({ v: 2, coins: 0, xp: 0, level: 1, points: 0, stats: { speed: 1, strength: 1, agility: 1 }, abilities: { fire: 1, shield: 0, dash: 0, gust: 0 }, equip: "fire", gear: {}, skins: { emerald: 1 }, skin: "emerald", stars: {}, best: {}, sfx: true, music: true, touch: "auto", steer: "normal", last: 0, races: 0 }),
   data: null,
   load() {
-    this.data = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem("dragon-dash") || "{}"); } catch (e) { o = {}; }
+    let o; try { o = JSON.parse(localStorage.getItem("dragon-dash") || "{}"); } catch (e) { o = {}; }
     if (!o || typeof o !== "object") o = {}; if (!o.v) { o = { coins: o.scales || 0, best: o.best || {}, sfx: o.sound !== false, music: o.sound !== false }; }
-    for (const k in this.data) if (o[k] !== undefined && typeof o[k] === typeof this.data[k]) this.data[k] = typeof o[k] === "object" ? { ...this.data[k], ...o[k] } : o[k];
-    const d = this.data, num = (v, a, b) => Number.isFinite(v) ? clamp(Math.floor(v), a, b) : a; d.coins = num(d.coins, 0, 1e7); d.level = num(d.level, 1, 30); d.points = num(d.points, 0, 60); d.xp = num(d.xp, 0, 1e5); for (const k in d.stats) d.stats[k] = num(d.stats[k], 1, 20); d.last = num(d.last, 0, 24); if (!SKINS[d.skin]) d.skin = "emerald"; if (!ABILITIES[d.equip]) d.equip = "fire";
+    this.data = this.clean(o);
+  },
+  /* anything read from storage or a save code passes through here, so bad values can't break the game */
+  clean(o) {
+    const d = this.fresh(); for (const k in d) if (o[k] !== undefined && typeof o[k] === typeof d[k]) d[k] = typeof o[k] === "object" ? { ...d[k], ...o[k] } : o[k];
+    const num = (v, a, b) => Number.isFinite(v) ? clamp(Math.floor(v), a, b) : a; d.coins = num(d.coins, 0, 1e7); d.level = num(d.level, 1, 30); d.points = num(d.points, 0, 60); d.xp = num(d.xp, 0, 1e5); for (const k in d.stats) d.stats[k] = num(d.stats[k], 1, 20); d.last = num(d.last, 0, 24); if (!SKINS[d.skin]) d.skin = "emerald"; if (!d.skins[d.skin]) d.skin = "emerald"; if (!d.abilities[d.equip]) d.equip = "fire"; return d;
+  },
+  /* Save code: every number in base 36, joined with dashes, last field is a checksum that catches
+     typos. Best times are four digits each, in hundredths of a second. Fields are in this fixed order, so if the campaign, gear or skin lists ever change,
+     raise the DD1 version and keep a reader for the old one. */
+  code() {
+    const d = this.data, n = v => Math.max(0, Math.round(v || 0)).toString(36), own = (list, have) => Object.keys(list).reduce((a, k, i) => a + (have[k] ? 1 << i : 0), 0), at = (list, k) => Math.max(0, Object.keys(list).indexOf(k));
+    const f = [d.coins, d.xp, d.level, d.points, d.stats.speed, d.stats.strength, d.stats.agility, ...Object.keys(ABILITIES).map(k => d.abilities[k]), at(ABILITIES, d.equip), own(GEAR, d.gear), own(SKINS, d.skins), at(SKINS, d.skin), d.last, d.races, at(STEER, d.steer), (d.sfx ? 1 : 0) + (d.music ? 2 : 0)].map(n);
+    f.push("s" + TRACKS.map(t => d.stars[t.id] || 0).join("").replace(/0+$/, ""), "t" + TRACKS.map(t => n(Math.min((d.best[t.id] || 0) * 100, 36 ** 4 - 1)).padStart(4, "0")).join("").replace(/(0000)+$/, "")); const body = "dd1-" + f.join("-"); return (body + "-" + this.sum(body)).toUpperCase();
+  },
+  sum(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); },
+  /* returns a clean save, or null if the code is damaged or incomplete */
+  decode(text) {
+    const s = String(text).toLowerCase().replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[^a-z0-9-]/g, ""), cut = s.lastIndexOf("-"), body = s.slice(0, cut); if (!s.startsWith("dd1-") || s.slice(cut + 1) !== this.sum(body)) return null;
+    const f = body.split("-").slice(1); if (f.length !== 21) return null; const v = f.map(q => parseInt(q, 36)), pick = (list, bits) => Object.fromEntries(Object.keys(list).filter((k, i) => bits >> i & 1).map(k => [k, 1])), key = (list, i) => Object.keys(list)[i], stars = {}, best = {};
+    const S = f[19].slice(1), B = f[20].slice(1); TRACKS.forEach((t, i) => { const a = clamp(+S[i] || 0, 0, 3), b = parseInt(B.slice(i * 4, i * 4 + 4), 36) || 0; if (a) stars[t.id] = a; if (b) best[t.id] = b / 100; });
+    return this.clean({ coins: v[0], xp: v[1], level: v[2], points: v[3], stats: { speed: v[4], strength: v[5], agility: v[6] }, abilities: Object.fromEntries(Object.keys(ABILITIES).map((k, i) => [k, clamp(v[7 + i] || 0, 0, 5)])), equip: key(ABILITIES, v[11]), gear: pick(GEAR, v[12]), skins: { emerald: 1, ...pick(SKINS, v[13]) }, skin: key(SKINS, v[14]), last: v[15], races: v[16], steer: key(STEER, v[17]), sfx: !!(v[18] & 1), music: !!(v[18] & 2), touch: this.data.touch, stars, best });
   },
   store() { try { localStorage.setItem("dragon-dash", JSON.stringify(this.data)); } catch (e) {} },
   reset() { const { sfx, music, touch, steer } = this.data; this.data = { ...this.fresh(), sfx, music, touch, steer }; this.store(); }

@@ -45,14 +45,13 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 #title h1 span{display:block}#title h1 span+span{margin-left:.6em}
 #title nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(420px,100%)}#title nav .big:first-child{grid-column:1/-1;min-height:64px;font-size:27px}
 #title nav .big{font-size:18px;padding:0 8px}
-@media(max-height:460px){#title{padding:22px 16px 14px}#title h1{font-size:46px}#title h1 span{display:inline}#title h1 span+span{margin-left:.2em}#title nav{width:min(680px,100%);grid-template-columns:1.4fr 1fr 1fr 1fr}#title nav .big:first-child{grid-column:auto;min-height:52px;font-size:20px}}
+@media(max-height:460px){#title{padding:22px 16px 14px}#title h1{font-size:46px}#title h1 span{display:inline}#title h1 span+span{margin-left:.2em}#title nav{width:min(760px,100%);grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}#title nav .big{font-size:16px}#title nav .big:first-child{grid-column:auto;min-height:52px;font-size:20px}}
 .top{position:fixed;top:10px;right:10px;display:flex;gap:9px}
 </style>
 <section id="title" hidden>
   <h1><span>DRAGON</span><span>DASH</span></h1>
-  <nav><button class="big" data-go="map">Play campaign</button><button class="big alt" data-go="shop">Toasty's Shop</button><button class="big alt" data-go="stats">Dart's stats</button><button class="big alt" data-go="settings" style="grid-column:1/-1" id="tSet">Settings</button></nav>
+  <nav><button class="big" data-go="map">Play campaign</button><button class="big alt" data-go="shop">Toasty's Shop</button><button class="big alt" data-go="stats">Dart's stats</button><button class="big alt" data-go="code">Save code</button><button class="big alt" data-go="settings">Settings</button></nav>
 </section>
-<style>@media(max-height:460px){#tSet{grid-column:auto!important}}</style>
 <div class="top">
   <button class="ico" id="bSound" aria-label="All sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z" fill="#3b1f0e"/><path id="sndOn" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path id="sndOff" d="M16 9l6 6M22 9l-6 6"/></svg></button>
   <button class="ico" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></svg></button>
@@ -126,7 +125,14 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 #sum{display:grid;gap:2px;padding:10px 14px;border-radius:14px;background:#f0dcab;font-size:15px}#sum span{display:grid;grid-template-columns:1fr 84px 78px;text-align:right}#sum span>:first-child{text-align:left}#sum span:last-child{font:400 18px/1.4 var(--show);border-top:2px solid #b9955c}
 </style>
 <div class="veil" id="settings" hidden><div class="panel" role="dialog" aria-label="Settings"><h2>Settings</h2><button class="sw" data-sw="sfx">Sound effects<b></b></button><button class="sw" data-sw="music">Music<b></b></button><div class="seg" role="radiogroup" aria-label="Steering sensitivity"><span>Steering</span><button role="radio" data-steer="calm">Calm</button><button role="radio" data-steer="normal">Normal</button><button role="radio" data-steer="quick">Quick</button></div><button class="sw" data-sw="touch">Touch controls<b></b></button><p class="how"></p>
-  <button class="big bad" id="reset">Reset save data</button><div id="sure" hidden><p>This erases Dart's level, coins, gear, stars and times. It can't be undone.</p><div class="row" style="margin-top:12px"><button class="big bad" id="yes">Erase it all</button><button class="big alt" id="no">Keep my save</button></div></div><button class="big" data-go="title">Done</button></div></div>
+  <button class="big alt" data-go="code">Save code</button><button class="big bad" id="reset">Reset save data</button><div id="sure" hidden><p>This erases Dart's level, coins, gear, stars and times. It can't be undone.</p><div class="row" style="margin-top:12px"><button class="big bad" id="yes">Erase it all</button><button class="big alt" id="no">Keep my save</button></div></div><button class="big" data-go="title">Done</button></div></div>
+<style>
+#code textarea{display:block;width:100%;height:92px;padding:10px 12px;border:3px solid var(--wood);border-radius:14px;background:#fff;color:var(--ink);font:700 16px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:none;overflow-wrap:anywhere;word-break:break-all;user-select:text;-webkit-user-select:text}
+#code textarea:focus{outline:4px solid var(--gold)}#code label{text-align:left;font:400 20px/1.1 var(--show)}#code hr{width:100%;margin:2px 0;border:0;border-top:3px dashed #d3b579}#found{padding:10px 12px;border-radius:14px;background:#f0dcab}#found.err{background:#ffd3c4}
+</style>
+<div class="veil" id="code" hidden><div class="panel" role="dialog" aria-label="Save code"><h2>Save code</h2><p id="mine"></p>
+  <label for="out">Your code</label><textarea id="out" readonly spellcheck="false"></textarea><button class="big" id="copy">Copy code</button><hr>
+  <label for="codeIn">Load a code</label><textarea id="codeIn" placeholder="Paste your code here" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off"></textarea><p id="found" role="status" hidden></p><button class="big alt" id="load" disabled>Load this save</button><button class="big alt" data-go="title">Done</button></div></div>
 <div class="veil" id="pause" hidden><div class="panel" role="dialog" aria-label="Paused"><h2>Paused</h2><p class="how"></p><button class="sw" data-sw="sfx">Sound effects<b></b></button><button class="sw" data-sw="music">Music<b></b></button><div class="seg" role="radiogroup" aria-label="Steering sensitivity"><span>Steering</span><button role="radio" data-steer="calm">Calm</button><button role="radio" data-steer="normal">Normal</button><button role="radio" data-steer="quick">Quick</button></div>
   <div class="row"><button class="big" id="resume">Resume</button><button class="big alt" id="restart">Restart</button><button class="big alt" data-go="map">World map</button><button class="big alt" data-go="shop">Shop</button></div></div></div>
 <div class="veil" id="results" hidden><div class="panel" role="dialog" aria-label="Race results"><h2 id="rTitle"></h2><div class="stars" id="rStars"></div><p id="rSub"></p><div id="lvup" hidden></div><div id="pod"></div><ol id="rList"></ol><div id="sum"></div>

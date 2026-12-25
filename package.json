@@ -1,0 +1,8 @@
+{
+  "name": "dragon-dash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arcade dragon racing game drawn entirely on canvas, with no image or audio files",
+  "scripts": { "build": "node build.mjs", "check": "node build.mjs --check" }
+}

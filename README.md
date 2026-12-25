@@ -1,0 +1,69 @@
+# Dragon Dash
+
+An arcade dragon racer that runs in the browser. Dart always points up the screen while the track turns around him. The art, music and sound effects are all generated in code, so there are no image or audio files.
+
+![Dragon Dash title screen and races in four worlds](docs/screenshot.png)
+
+## Play
+
+Open `index.html` in a browser. There is nothing to install. The menu fonts come from Google Fonts, and the game falls back to system fonts offline.
+
+| | Keyboard | Touch |
+|---|---|---|
+| Turn | A / D or left / right | Left/right pad, or drag |
+| Fly, brake | W / S or up / down | Automatic, pull down to brake |
+| Boost | Space | Boost |
+| Body-check | Shift | Bash |
+| Ability | E | Purple button |
+| Pause | P or Esc | Pause button |
+
+You can also hold the mouse left or right of Dart to steer. Steering has three levels (Calm, Normal, Quick) in Settings and in the pause menu.
+
+## What's in it
+
+- 25 tracks in five worlds, three laps each, with bosses in later races
+- Body-checks, stamina, knockouts and four abilities: Fireball, Flame Shield, Sky Dash and Gust Push
+- Rivals with their own racing styles
+- XP and stat points, Toasty's Shop, gear and skins
+- A funk soundtrack with a different groove for each world
+- Progress saved in the browser with `localStorage`
+
+## Change it
+
+Edit the files in `src/`, then rebuild (needs Node 18 or later):
+
+```
+npm run build    # writes index.html
+npm run check    # checks index.html matches src/
+```
+
+`index.html` is generated, so don't edit it by hand. The files in `src/` are joined in name order and share one scope.
+
+| File | What it holds |
+|---|---|
+| `page.html` | Screens, buttons and CSS |
+| `01-config.js` | Flight, boost, bash and camera numbers |
+| `02-utils.js` | Maths helpers and the save file |
+| `03-data.js` | Tracks, worlds, rivals, abilities, gear, skins and stats |
+| `04-track.js` | Turns waypoints into a track, walls and racing line |
+| `05-elements.js` | Rings, orbs, scales and hazards |
+| `06-dragon.js`, `07-pilots.js` | Flight physics, steering feel and rival AI |
+| `08-input.js` | Keyboard, mouse and touch |
+| `09-fx.js`, `09b-sound.js` | Particles, sound effects and music |
+| `10-camera.js` to `13-hud.js` | Camera, drawing and HUD |
+| `14-race.js`, `15-game.js` | Race rules, combat, rewards and screens |
+
+### Add a track
+
+Add an entry to `TRACKS` in `03-data.js`. Most tracks are a small floor plan, and the track runs around the outline of the `X` cells:
+
+```js
+T("Twin Spires", ["X..X", "X..X", "XXXX", ".XX."], 560, 114, 7)
+//                 floor plan                    cell size, half width, hazards
+```
+
+A one-cell finger or notch becomes a hairpin. Keep the shape in one piece, with no closed holes and no cells touching only at a corner. The campaign assumes five tracks per world.
+
+## Credits
+
+Inspired by the 2010 iPod touch game *Dragon Dash*. This is an unofficial fan project and isn't connected to the original's makers.

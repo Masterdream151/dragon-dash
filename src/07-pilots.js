@@ -14,7 +14,7 @@ class PlayerPilot {
     const want = c.steer, k = Math.abs(want) < Math.abs(this.wheel) || want * this.wheel < 0 ? WHEEL.easeOut : WHEEL.easeIn; this.wheel += (want - this.wheel) * damp(k, dt); const [power, assist] = STEER[Save.data.steer] || STEER.normal; c.steer = this.wheel * WHEEL.rate * power;
     const along = d.vx * d.pr.tx + d.vy * d.pr.ty, face = Math.cos(d.heading) * d.pr.tx + Math.sin(d.heading) * d.pr.ty;
     if (along > 60 && face > .3 && d.stun <= 0) d.heading += clamp(d.pr.k * along, -3, 3) * assist * face * dt;
-    c.boost = i.down("boost") || i.btn.boost;
+    c.boost = i.down("boost") || i.btn.boost || !!(i.gp && i.gp.boost);
     if (i.takeBash()) {                                 // lunge the way you steer, else at the closest rival
       let side = Math.abs(c.steer) > .25 ? Math.sign(c.steer) : 0, best = 190; if (!side) for (const o of race.dragons) if (o !== d) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < best) { best = q; side = sideOf(d, o); } }
       if (race.state === "racing") d.bash(side || 1, race);

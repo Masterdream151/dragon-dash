@@ -1,7 +1,7 @@
 /* ============================== 8. INPUT ============================== */
 class Input {
   constructor(canvas) {
-    this.keys = new Set(); this.btn = { boost: false }; this.bashQ = this.abilQ = false; this.ptr = null; this.touch = matchMedia("(pointer: coarse)").matches; this.active = false; this.turn = 0;
+    this.keys = new Set(); this.btn = { boost: false }; this.bashQ = this.abilQ = false; this.ptr = null; this.touch = matchMedia("(pointer: coarse)").matches; this.active = false; this.gp = null;      // gp: { steer, brake, boost, names } while a controller is in use
     const map = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "boost", ShiftLeft: "bash", ShiftRight: "bash", KeyE: "abil", KeyF: "abil" };
     addEventListener("keydown", e => { const k = map[e.code]; if (!k || !this.active) return; e.preventDefault(); this.setTouch(false); if (!e.repeat) { if (k === "bash") this.bashQ = true; if (k === "abil") this.abilQ = true; } this.keys.add(k); });
     addEventListener("keyup", e => { const k = map[e.code]; if (k) this.keys.delete(k); });
@@ -13,8 +13,9 @@ class Input {
     hold("bBoost", () => this.btn.boost = true, () => this.btn.boost = false); hold("bBash", () => this.bashQ = true, () => {}); hold("bAbil", () => this.abilQ = true, () => {});
   }
   pad() { return { x: 94, y: innerHeight - 72 }; }        // centre of the left/right steering pad
-  setTouch(on) { if (Save.data.touch !== "auto") on = Save.data.touch === "on"; if (on !== this.touch) { this.touch = on; this.onMode && this.onMode(); } }
-  clear() { this.keys.clear(); this.btn.boost = false; this.ptr = null; this.bashQ = this.abilQ = false; }
+  useController(names) { this.gp = { steer: 0, brake: 0, boost: false, names }; this.ptr = null; this.touch = false; document.body.classList.add("gp"); if (this.onMode) this.onMode(); }
+  setTouch(on) { const was = this.gp; this.gp = null; document.body.classList.remove("gp"); if (was) this.touch = null; if (Save.data.touch !== "auto") on = Save.data.touch === "on"; if (on !== this.touch) { this.touch = on; this.onMode && this.onMode(); } }
+  clear() { this.keys.clear(); this.btn.boost = false; if (this.gp) Object.assign(this.gp, { steer: 0, brake: 0, boost: false }); this.ptr = null; this.bashQ = this.abilQ = false; }
   down(k) { return this.keys.has(k); }
   steer() { return (this.down("right") ? 1 : 0) - (this.down("left") ? 1 : 0); }
   takeBash() { const b = this.bashQ; this.bashQ = false; return b; }
@@ -22,7 +23,7 @@ class Input {
   /* Steering is a wheel: how far left or right you push is how hard Dart turns. Pull down to brake.
      Touch measures from the pad (or from where the thumb landed), mouse from Dart. */
   aim(cam, d) {
-    const p = this.ptr; if (!p) return null;
+    const p = this.ptr; if (!p) return this.gp;
     const q = p.mouse ? cam.toScreen(d.x, d.y) : { x: p.ox, y: p.oy }, dx = p.x - q.x, dy = p.y - q.y, full = p.mouse ? Math.min(cam.w * .28, 260) : p.fixed ? 72 : 78, dead = p.mouse ? 12 : 5;
     const a = clamp((Math.abs(dx) - dead) / (full - dead), 0, 1); return { steer: Math.sign(dx) * a ** 1.7, brake: dy > (p.mouse ? cam.h * .2 : 40) && Math.abs(dx) < full * .7 ? .8 : 0 };
   }

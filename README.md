@@ -17,6 +17,8 @@ Open `index.html` in a browser. There is nothing to install. The menu fonts come
 | Ability | E | Purple button |
 | Pause | P or Esc | Pause button |
 
+Bluetooth and USB controllers (Xbox, PlayStation, Nintendo) work for racing and menus: left stick turns, the bottom button boosts, left bashes, top uses the ability, right brakes. Press any button to wake one up. If it is not picked up on the Claude version, use the website.
+
 You can also hold the mouse left or right of Dart to steer. Steering has three levels (Calm, Normal, Quick) in Settings and in the pause menu.
 
 ## What's in it
@@ -48,7 +50,7 @@ npm run check    # checks index.html matches src/
 | `04-track.js` | Turns waypoints into a track, walls and racing line |
 | `05-elements.js` | Rings, orbs, scales and hazards |
 | `06-dragon.js`, `07-pilots.js` | Flight physics, steering feel and rival AI |
-| `08-input.js` | Keyboard, mouse and touch |
+| `08-input.js`, `08b-controller.js` | Keyboard, mouse, touch and controllers |
 | `09-fx.js`, `09b-sound.js` | Particles, sound effects and music |
 | `10-camera.js` to `13-hud.js` | Camera, drawing and HUD |
 | `14-race.js`, `15-game.js` | Race rules, combat, rewards and screens |

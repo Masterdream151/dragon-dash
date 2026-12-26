@@ -62,6 +62,8 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 #title nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(420px,100%)}#title nav .big:first-child{grid-column:1/-1;min-height:64px;font-size:27px}
 #title nav .big{font-size:18px;padding:0 8px}
 @media(max-height:460px){#title{padding:22px 16px 14px}#title h1{font-size:46px}#title h1 span{display:inline}#title h1 span+span{margin-left:.2em}#title nav{width:min(760px,100%);grid-template-columns:1.4fr 1fr 1fr 1fr 1fr}#title nav .big{font-size:16px}#title nav .big:first-child{grid-column:auto;min-height:52px;font-size:20px}}
+.gp button:focus{outline:5px solid #fff;outline-offset:3px;box-shadow:0 0 0 12px #b3480a}
+#toast{position:fixed;z-index:9;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:min(60%,300px);padding:9px 16px;font-size:15px;line-height:1.2;border-radius:16px;background:var(--cream);box-shadow:0 0 0 3px var(--wood),0 5px 0 3px #3b1f0e;text-align:center;pointer-events:none}
 #bAcct{position:fixed;top:10px;left:10px;min-height:44px;padding:0 16px;background:var(--cream);color:var(--ink);box-shadow:0 0 0 3px var(--wood),0 4px 0 3px var(--wood2)}
 .top{position:fixed;top:10px;right:10px;display:flex;gap:9px}
 </style>
@@ -70,6 +72,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
   <nav><button class="big" data-go="map">Play campaign</button><button class="big alt" data-go="shop">Toasty's Shop</button><button class="big alt" data-go="stats">Dart's stats</button><button class="big alt" data-go="code">Save code</button><button class="big alt" data-go="settings">Settings</button></nav>
 </section>
 <button class="pill" id="bAcct" hidden data-go="account">Sign in</button>
+<div id="toast" role="status" hidden></div>
 <div class="top">
   <button class="ico" id="bSound" aria-label="All sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z" fill="#3b1f0e"/><path id="sndOn" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path id="sndOff" d="M16 9l6 6M22 9l-6 6"/></svg></button>
   <button class="ico" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></svg></button>
@@ -852,7 +855,7 @@ class PlayerPilot {
     const want = c.steer, k = Math.abs(want) < Math.abs(this.wheel) || want * this.wheel < 0 ? WHEEL.easeOut : WHEEL.easeIn; this.wheel += (want - this.wheel) * damp(k, dt); const [power, assist] = STEER[Save.data.steer] || STEER.normal; c.steer = this.wheel * WHEEL.rate * power;
     const along = d.vx * d.pr.tx + d.vy * d.pr.ty, face = Math.cos(d.heading) * d.pr.tx + Math.sin(d.heading) * d.pr.ty;
     if (along > 60 && face > .3 && d.stun <= 0) d.heading += clamp(d.pr.k * along, -3, 3) * assist * face * dt;
-    c.boost = i.down("boost") || i.btn.boost;
+    c.boost = i.down("boost") || i.btn.boost || !!(i.gp && i.gp.boost);
     if (i.takeBash()) {                                 // lunge the way you steer, else at the closest rival
       let side = Math.abs(c.steer) > .25 ? Math.sign(c.steer) : 0, best = 190; if (!side) for (const o of race.dragons) if (o !== d) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < best) { best = q; side = sideOf(d, o); } }
       if (race.state === "racing") d.bash(side || 1, race);
@@ -904,7 +907,7 @@ class AIPilot {
 /* ============================== 8. INPUT ============================== */
 class Input {
   constructor(canvas) {
-    this.keys = new Set(); this.btn = { boost: false }; this.bashQ = this.abilQ = false; this.ptr = null; this.touch = matchMedia("(pointer: coarse)").matches; this.active = false; this.turn = 0;
+    this.keys = new Set(); this.btn = { boost: false }; this.bashQ = this.abilQ = false; this.ptr = null; this.touch = matchMedia("(pointer: coarse)").matches; this.active = false; this.gp = null;      // gp: { steer, brake, boost, names } while a controller is in use
     const map = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "boost", ShiftLeft: "bash", ShiftRight: "bash", KeyE: "abil", KeyF: "abil" };
     addEventListener("keydown", e => { const k = map[e.code]; if (!k || !this.active) return; e.preventDefault(); this.setTouch(false); if (!e.repeat) { if (k === "bash") this.bashQ = true; if (k === "abil") this.abilQ = true; } this.keys.add(k); });
     addEventListener("keyup", e => { const k = map[e.code]; if (k) this.keys.delete(k); });
@@ -916,8 +919,9 @@ class Input {
     hold("bBoost", () => this.btn.boost = true, () => this.btn.boost = false); hold("bBash", () => this.bashQ = true, () => {}); hold("bAbil", () => this.abilQ = true, () => {});
   }
   pad() { return { x: 94, y: innerHeight - 72 }; }        // centre of the left/right steering pad
-  setTouch(on) { if (Save.data.touch !== "auto") on = Save.data.touch === "on"; if (on !== this.touch) { this.touch = on; this.onMode && this.onMode(); } }
-  clear() { this.keys.clear(); this.btn.boost = false; this.ptr = null; this.bashQ = this.abilQ = false; }
+  useController(names) { this.gp = { steer: 0, brake: 0, boost: false, names }; this.ptr = null; this.touch = false; document.body.classList.add("gp"); if (this.onMode) this.onMode(); }
+  setTouch(on) { const was = this.gp; this.gp = null; document.body.classList.remove("gp"); if (was) this.touch = null; if (Save.data.touch !== "auto") on = Save.data.touch === "on"; if (on !== this.touch) { this.touch = on; this.onMode && this.onMode(); } }
+  clear() { this.keys.clear(); this.btn.boost = false; if (this.gp) Object.assign(this.gp, { steer: 0, brake: 0, boost: false }); this.ptr = null; this.bashQ = this.abilQ = false; }
   down(k) { return this.keys.has(k); }
   steer() { return (this.down("right") ? 1 : 0) - (this.down("left") ? 1 : 0); }
   takeBash() { const b = this.bashQ; this.bashQ = false; return b; }
@@ -925,9 +929,68 @@ class Input {
   /* Steering is a wheel: how far left or right you push is how hard Dart turns. Pull down to brake.
      Touch measures from the pad (or from where the thumb landed), mouse from Dart. */
   aim(cam, d) {
-    const p = this.ptr; if (!p) return null;
+    const p = this.ptr; if (!p) return this.gp;
     const q = p.mouse ? cam.toScreen(d.x, d.y) : { x: p.ox, y: p.oy }, dx = p.x - q.x, dy = p.y - q.y, full = p.mouse ? Math.min(cam.w * .28, 260) : p.fixed ? 72 : 78, dead = p.mouse ? 12 : 5;
     const a = clamp((Math.abs(dx) - dead) / (full - dead), 0, 1); return { steer: Math.sign(dx) * a ** 1.7, brake: dy > (p.mouse ? cam.h * .2 : 40) && Math.abs(dx) < full * .7 ? .8 : 0 };
+  }
+}
+
+/* ============================== 8b. CONTROLLER ==============================
+   Bluetooth or USB gamepads through the browser's Gamepad API, read once a frame. Buttons use
+   the standard layout, by position: 0 bottom, 1 right, 2 left, 3 top, 4/5 bumpers, 6/7 triggers,
+   9 start, 12-15 d-pad. Browsers only reveal a controller after one of its buttons is pressed. */
+const PAD_NAMES = {
+  xbox: { label: "Xbox controller", low: "A", right: "B", left: "X", top: "Y", start: "Menu" },
+  ps: { label: "PlayStation controller", low: "Cross", right: "Circle", left: "Square", top: "Triangle", start: "Options" },
+  nintendo: { label: "Nintendo controller", low: "B", right: "A", left: "Y", top: "X", start: "Plus" }
+};
+class Controller {
+  constructor(game) {
+    this.game = game; this.index = -1; this.was = []; this.dir = null; this.wait = 0; this.at = null; this.seen = false;
+    addEventListener("gamepaddisconnected", e => { if (e.gamepad.index !== this.index) return; const on = !!game.input.gp; this.index = -1; this.was = []; if (!on) return; game.pause(true); game.input.setTouch(matchMedia("(pointer: coarse)").matches); this.toast("Controller disconnected"); });
+  }
+  static brand(id) { return PAD_NAMES[/dualsense|dualshock|playstation|054c|^wireless controller/i.test(id) ? "ps" : /nintendo|joy-?con|switch|057e/i.test(id) ? "nintendo" : "xbox"]; }
+  toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; this.toastT = 2.6; }
+  poll(dt) {
+    if (this.toastT > 0 && (this.toastT -= dt) <= 0) $("toast").hidden = true;
+    let pads; try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { return; } if (!pads.length) return;
+    const held = p => p.buttons.map(b => b.pressed || b.value > .4), busy = p => p.buttons.some(b => b.pressed || b.value > .4) || Math.abs(p.axes[0] || 0) > .4 || Math.abs(p.axes[1] || 0) > .4;
+    const g = this.game, I = g.input, p = (I.gp && pads.find(q => q.index === this.index)) || pads.find(busy); if (!p) return;
+    if (!I.gp) { if (!busy(p)) return; if (this.index !== p.index) this.toast(Controller.brand(p.id).label + " connected"); this.index = p.index; this.was = held(p); I.useController(Controller.brand(p.id)); if (!I.active || g.paused) this.settle(); return; }   // the press that wakes it does nothing else
+    const now = held(p), hit = i => now[i] && !this.was[i], x = Math.abs(p.axes[0]) > .14 ? p.axes[0] : 0, y = Math.abs(p.axes[1]) > .14 ? p.axes[1] : 0; this.pad = p;
+    if (I.active && !g.paused) {
+      const a = clamp((Math.abs(x) - .14) / .82, 0, 1) ** 1.5 * Math.sign(x); I.gp.steer = now[14] ? -1 : now[15] ? 1 : a; I.gp.brake = now[1] || now[6] ? 1 : 0; I.gp.boost = now[0] || now[7];
+      if (hit(2) || hit(5)) I.bashQ = true; if (hit(3) || hit(4)) I.abilQ = true; if (hit(9)) g.pause(true);
+    } else this.menu(dt, now, hit, x, y);
+    this.was = now;
+  }
+  rumble(strong, weak, ms) { if (!this.game.input.gp || REDUCED) return; const v = this.pad && this.pad.vibrationActuator; if (v && v.playEffect) try { v.playEffect("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {}); } catch (e) {} }
+  event(n) { const r = { hit: [.7, .5, 160], ko: [1, .8, 320], bump: [.25, .2, 70], ring: [.2, .5, 180], nitro: [.4, .7, 400], fire: [.2, .4, 90], boing: [.4, .3, 120], perfect: [0, .4, 90], finish: [.6, .8, 500] }[n]; if (r) this.rumble(...r); }
+  /* ---- menus: move to the nearest button in the direction pushed ---- */
+  root() { for (const i of ["pause", "results", "settings", "code", "account"]) if (!$(i).hidden) return $(i); return $(this.game.screen); }
+  list() { const r = this.root(); return r ? [...r.querySelectorAll("button")].filter(b => !b.disabled && b.getClientRects().length) : []; }
+  focus(b) { if (!b) return; b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest", inline: "center" }); this.at = b.getBoundingClientRect(); }
+  settle() { const L = this.list(); if (L.includes(document.activeElement)) return; this.focus(L.find(b => b.id === "go") || L.find(b => b.matches(".big:not(.bad)")) || L[0]); }
+  nearest() { const a = this.at, L = this.list(); if (!a || L.includes(document.activeElement)) return; const d = b => { const r = b.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - a.x - a.width / 2, r.y + r.height / 2 - a.y - a.height / 2); }; this.focus(L.sort((p, q) => d(p) - d(q))[0]); }
+  move(dx, dy) {
+    const L = this.list(), f = document.activeElement; if (!L.includes(f)) return this.settle(); const a = f.getBoundingClientRect(); let best = null, score = 1e9;
+    for (const b of L) { if (b === f) continue; const r = b.getBoundingClientRect(), gap = (lo, hi, s) => s > 0 ? r[lo] - a[hi] : a[lo] - r[hi], main = dx ? gap("left", "right", dx) : gap("top", "bottom", dy), over = dx ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right), mid = dx ? Math.abs(r.y + r.height / 2 - a.y - a.height / 2) : Math.abs(r.x + r.width / 2 - a.x - a.width / 2); if (main < -6) continue; const s = Math.max(0, main) + over * 3 + mid * .3; if (s < score) { score = s; best = b; } }
+    if (best) { this.focus(best); this.game.sound.play("tap"); }
+  }
+  press() {
+    const g = this.game, b = document.activeElement, screen = g.screen; if (!this.list().includes(b)) return this.settle(); this.at = b.getBoundingClientRect();
+    if (b.id === "aGoogle" || b.id === "copy") { this.toast("Tap that button on the screen"); return; }        // browsers only allow these from a real tap
+    if (b.classList.contains("trk") && b.getAttribute("aria-checked") === "true") g.start(); else b.click();
+    if (g.input.active && !g.paused) return; g.screen === screen ? this.nearest() : this.settle();
+  }
+  menu(dt, now, hit, x, y) {
+    const g = this.game, s = g.screen, home = () => { g.sound.play("tap"); if (g.paused) return g.pause(false); if (s === "title") return; g.go(["shop", "stats"].includes(s) ? "back" : s === "results" ? "map" : "title"); this.settle(); };
+    if (s === "race" && !g.paused) return; if (!this.list().includes(document.activeElement)) this.at && this.last === s ? this.nearest() : this.settle(); this.last = s;
+    const d = now[12] || y < -.55 ? "u" : now[13] || y > .55 ? "d" : now[14] || x < -.55 ? "l" : now[15] || x > .55 ? "r" : null; this.wait -= dt;
+    if (d && (d !== this.dir || this.wait <= 0)) { this.wait = d !== this.dir ? .38 : .13; this.move(d === "l" ? -1 : d === "r" ? 1 : 0, d === "u" ? -1 : d === "d" ? 1 : 0); } this.dir = d;
+    if (hit(0)) return this.press(); if (hit(1)) return home();
+    if (hit(9)) { if (g.paused) g.pause(false); else if (s === "title") { g.go("map"); this.settle(); } else if (s === "map") g.start(); else if (s === "results") this.press(); return; }
+    const t = hit(5) ? 1 : hit(4) ? -1 : 0; if (t && (s === "map" || s === "shop")) { const T = [...(s === "map" ? $$("#worlds button") : $$("[data-tab]"))], i = T.findIndex(b => b.getAttribute("aria-selected") === "true"); T[mod(i + t, T.length)].click(); s === "map" ? this.focus($("go").disabled ? null : $("go")) : this.nearest(); }
   }
 }
 
@@ -1342,12 +1405,12 @@ class HUD {
     for (let i = 0; i < n; i++) { g.fillStyle = d.speed / 950 * n > i ? (i < 8 ? "#7be05a" : i < 11 ? "#ffc62e" : "#ff6a3a") : "#ffffff22"; const h = 7 + i * .75; g.fillRect(sx + i * sw, by + 28 - h, sw - 2, h); }
     this.text(Math.round(d.speed * .36), bx + bw - 12, by + 27, 20, "#fff", "right");
     this.meter(sx, by + 35, bw - 24, 9, d.energy, d.drifting ? "#fff09a" : "#ff8a1f"); const st = d.stamina / d.st.stam; this.meter(sx, by + 49, bw - 24, 9, st, st > .5 ? "#5fd070" : st > .25 ? "#ffd23e" : "#ff4a3a");
-    if (!touch) { const x = bx + bw + 46, y = by + 36; this.ability(g, x, y, 31, d); this.text("E", x + 27, y + 32, 18, "#fff", "center"); }
+    if (!touch) { const x = bx + bw + 46, y = by + 36; this.ability(g, x, y, 31, d); this.text(input.gp ? input.gp.names.top : "E", x + (input.gp ? 20 : 27), y + 32, 18, "#fff", "center"); }
     this.minimap(race, W, H); if (touch && input.active) this.pad(input);
     // callouts pinned to the action
     for (const f of race.floats) { const p = cam.toScreen(f.x, f.y), k = f.t / f.max, pop = 1 + clamp((k - .85) / .15, 0, 1) * .6; g.globalAlpha = clamp(k * 3, 0, 1); this.text(f.text, clamp(p.x, 84, W - 84), clamp(p.y - 74 - f.row * 27 - (1 - k) * 42, 180, H - 40), f.size * pop, f.color, "center", .22); } g.globalAlpha = 1;
     const c = race.count; if (race.state === "countdown" && c <= 3) { const f = 1 - (c - Math.floor(c - 1e-6)), k = 1 + (1 - Math.min(1, f * 4)) * .7; this.text(Math.ceil(c), W / 2, H * .4, Math.min(170, W * .36, H * .4) * k, "#ffc62e", "center", .12); }
-    if (race.state === "countdown" && race.hint) { const L = touch ? ["Left and right pad: turn. Boost burns fire.", "Drift and grab scales to refill it. Bash rivals!"] : ["A D turn, W fly, Space boost, Shift bash, E ability", "Drift and grab scales to refill your fire"]; L.forEach((s, i) => this.text(s, W / 2, H * .5 + i * 24, Math.min(19, W / 22), "#fff", "center")); }
+    if (race.state === "countdown" && race.hint) { const N = input.gp && input.gp.names, L = N ? ["Left stick turns. Dart flies by himself.", N.low + " to boost, " + N.left + " to bash", N.top + " for abilities, " + N.right + " to brake"] : touch ? ["Left and right pad: turn. Boost burns fire.", "Drift and grab scales to refill it. Bash rivals!"] : ["A D turn, W fly, Space boost, Shift bash, E ability", "Drift and grab scales to refill your fire"]; L.forEach((s, i) => this.text(s, W / 2, H * .5 + i * 24, Math.min(19, W / 22), "#fff", "center")); }
     if (this.msg) { const m = this.msg; m.t -= dt; g.globalAlpha = clamp(m.t * 4, 0, 1); const k = 1 + clamp((m.t - m.max + .15) / .15, 0, 1) * .5; let s = Math.min(76, W * .15, H * .16) * k; g.font = `400 ${s}px "Lilita One",Impact,sans-serif`; const mw = g.measureText(m.text).width; if (mw > W * .9) s *= W * .9 / mw; this.text(m.text, W / 2, H * .32, s, m.color, "center", .15); g.globalAlpha = 1; if (m.t <= 0) this.msg = null; }
     if (d.wrongT > .7 && race.state === "racing" && !d.finished) { g.globalAlpha = .7 + .3 * Math.sin(race.clock * 10); this.text("Wrong way!", W / 2, H * .46, Math.min(56, W * .12), "#ff5a3c", "center", .16); g.globalAlpha = 1; }
   }
@@ -1534,7 +1597,7 @@ const PAGES = ["title", "map", "shop", "stats"];          // full pages; setting
 class Game {
   constructor() {
     Art.init(); this.canvas = $("game"); this.camera = new Camera(); this.view = new Renderer(this.canvas); this.hud = new HUD(this.view); this.input = new Input(this.canvas); this.sound = new SoundEngine(); this.cache = new Map(); this.outlines = []; this.sel = Math.min(Save.data.last, 24); this.world = TRACKS[this.sel].world; this.back = "title"; this.tab = "abilities"; this.pend = null; this.paused = false; this.t = 0; this.slow = 0; this.after = null; this.quipT = 0; this.pics = [];
-    this.input.onMode = () => this.syncTouch(); addEventListener("resize", () => this.view.resize(this.camera)); this.view.resize(this.camera); this.wire(); this.go("title");
+    this.input.onMode = () => this.syncTouch(); addEventListener("resize", () => this.view.resize(this.camera)); this.view.resize(this.camera); this.wire(); this.ctrl = new Controller(this); this.go("title");
     let last = performance.now(); const loop = now => { const ms = now - last; last = now; this.tick(ms / 1000); if (!document.hidden && ms < 200) this.view.adapt(ms, this.camera); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   }
   track(i) { let T = this.cache.get(i); if (!T) { T = new Track(TRACKS[i]); this.cache.set(i, T); if (this.cache.size > 2) this.cache.delete(this.cache.keys().next().value); } return T; }
@@ -1543,7 +1606,7 @@ class Game {
      Every delay in the game (`after`, slow motion, hit-stop) counts down here, so leaving
      a screen can never leave a timer behind. */
   tick(raw) {
-    const real = clamp(raw, 0, CONFIG.maxDt); this.t += real; this.sound.music(); for (const p of this.pics) p(this.t);
+    const real = clamp(raw, 0, CONFIG.maxDt); this.t += real; this.ctrl.poll(real); this.sound.music(); for (const p of this.pics) p(this.t);
     if (this.screen === "shop" && (this.quipT -= real) < 0) { this.quipT = 6; this.quipN = ((this.quipN ?? Math.floor(rand(QUIPS.length))) + 1) % QUIPS.length; $("quip").textContent = QUIPS[this.quipN]; }
     if (this.screen === "map" || this.screen === "shop" || this.screen === "stats") { this.sound.wind(0); return; }
     const R = this.race; let dt = this.paused ? 0 : real; if (dt) { if (this.after && (this.after.t -= dt) <= 0) { const f = this.after.f; this.after = null; f(); if (this.race !== R) return; } if (this.slow > 0) { this.slow -= dt; dt *= .25; } if (R.freeze > 0) { R.freeze -= real; dt = 0; } }
@@ -1554,7 +1617,7 @@ class Game {
     if (this.screen === "results" && (this.resT = (this.resT || 0) + real) > .4) { this.resT = 0; this.standings(); }
   }
   event(n, d) {
-    if (n === "flap") return this.sound.flap(d.speed); if (n === "ring") { this.camera.kick(2.6); this.race.say(d, "BOOST!", "#8ff0ff", 28); } if (n === "pad") this.camera.kick(1.4); if (n === "dash") this.camera.kick(.5); if (n === "nitro") this.camera.kick(3);
+    if (n === "flap") return this.sound.flap(d.speed); this.ctrl.event(n); if (n === "ring") { this.camera.kick(2.6); this.race.say(d, "BOOST!", "#8ff0ff", 28); } if (n === "pad") this.camera.kick(1.4); if (n === "dash") this.camera.kick(.5); if (n === "nitro") this.camera.kick(3);
     if (n === "go") this.hud.say("Go!", .9, "#7be05a"); if (n === "lap") this.hud.say("Lap " + (d.laps + 1), 1.1); if (n === "finalLap") this.hud.say("Final lap!", 1.4, "#ff8a3a"); if (n === "orb") $("bAbil").classList.remove("on"); this.sound.play(n === "finalLap" ? "lap" : n);
   }
   /* ---- end of race: slow motion, then pay out ---- */
@@ -1566,7 +1629,7 @@ class Game {
     d.coins += coins; const ups = Bank.addXp(xp); if (stars > old) d.stars[id] = stars; const nb = !d.best[id] || p.finished < d.best[id]; if (nb) d.best[id] = p.finished; d.races++; Save.store();
     if (D.index < 24 && unlocked(D.index + 1)) { this.sel = D.index + 1; this.world = TRACKS[this.sel].world; }
     this.res = { race, place, stars, rows, coins, xp, ups, nb, opened: D.index < 24 && !wasOpen && unlocked(D.index + 1), done: D.index === 24 && place <= 3 };
-    this.hud.say("Finish!", 1.6); this.sound.play(place <= 3 ? "finish" : "lose"); this.input.active = false; this.input.clear(); $("pads").hidden = $("bPause").hidden = true; this.slow = REDUCED ? 0 : 1.1; this.camera.kick(2); race.fx.confetti(p.x + View.ux * 60, p.y + View.uy * 60); this.after = { t: 2.5, f: () => this.results() };
+    this.hud.say("Finish!", 1.6); this.ctrl.event("finish"); this.sound.play(place <= 3 ? "finish" : "lose"); this.input.active = false; this.input.clear(); $("pads").hidden = $("bPause").hidden = true; this.slow = REDUCED ? 0 : 1.1; this.camera.kick(2); race.fx.confetti(p.x + View.ux * 60, p.y + View.uy * 60); this.after = { t: 2.5, f: () => this.results() };
   }
   results() {
     const r = this.res, d = Save.data, D = r.race.track.def; this.screen = "results"; $("results").hidden = false; $("results").scrollTop = 0; $("rTitle").textContent = r.done ? "Diabalon falls!" : r.place === 1 ? "You win!" : ORD[r.place] + " place"; $("rStars").innerHTML = this.starHtml(r.stars);
@@ -1590,11 +1653,11 @@ class Game {
     if (this.cloud) { name === "account" ? this.cloud.open() : this.cloud.draw(); if (name !== "account" && this.cloud.state === "waiting") this.cloud.later(); } if (name === "code") this.drawCode(); if (name === "map") this.drawMap(true); if (name === "shop") { this.quipT = 0; this.pics = [t => Art.toasty($("toasty"), t)]; this.drawShop(); } if (name === "stats") this.drawStats();
   }
   start(i = this.sel) {
-    if (!unlocked(i)) return; this.sel = i; this.world = TRACKS[i].world; Save.data.last = i; Save.store(); this.go("race"); this.sound.wake(); this.sound.setSong(TRACKS[i].world, 1); this.sound.step = 0; this.input.active = true; $("bPause").hidden = false; this.race = new Race(this.track(i), this.camera, this, this.input, false); this.syncTouch(); if (document.activeElement) document.activeElement.blur(); this.canvas.focus({ preventScroll: true });
+    if (!unlocked(i)) return; this.sel = i; this.world = TRACKS[i].world; Save.data.last = i; Save.store(); this.go("race"); this.sound.wake(); this.sound.setSong(TRACKS[i].world, 1); this.sound.step = 0; this.input.active = true; $("bPause").hidden = false; this.race = new Race(this.track(i), this.camera, this, this.input, false); if (this.input.gp && !this.ctrl.seen) this.race.hint = this.ctrl.seen = true; this.syncTouch(); if (document.activeElement) document.activeElement.blur(); this.canvas.focus({ preventScroll: true });
   }
   pause(on) { if (!this.input.active || on === this.paused) return; this.paused = on; $("pause").hidden = !on; this.input.clear(); this.switches(); if (on) $("resume").focus({ preventScroll: true }); else this.canvas.focus({ preventScroll: true }); }
   syncTouch() {
-    const t = this.input.touch, h = t ? "Use the left/right pad to turn, or drag anywhere. Pull down to brake. Boost burns fire, Bash slams rivals, and the purple button fires your ability." : "A and D turn, W flies, S brakes. Space boosts, Shift bashes, E uses your ability. Or hold the mouse left or right of Dart."; $$(".how").forEach(e => e.textContent = h); $("pads").hidden = !(t && this.input.active);
+    const t = this.input.touch, N = this.input.gp && this.input.gp.names, h = N ? "Left stick or d-pad turns, and Dart flies by himself. " + N.low + " boosts, " + N.left + " bashes, " + N.top + " uses your ability, " + N.right + " brakes, " + N.start + " pauses. The triggers and bumpers work too." : t ? "Use the left/right pad to turn, or drag anywhere. Pull down to brake. Boost burns fire, Bash slams rivals, and the purple button fires your ability." : "A and D turn, W flies, S brakes. Space boosts, Shift bashes, E uses your ability. Or hold the mouse left or right of Dart."; $$(".how").forEach(e => e.textContent = h); $("pads").hidden = !(t && this.input.active);
   }
   switches() { const d = Save.data, w = { sfx: d.sfx ? "On" : "Off", music: d.music ? "On" : "Off", touch: { auto: "Auto", on: "On", off: "Off" }[d.touch] }; $$("[data-steer]").forEach(b => b.setAttribute("aria-checked", b.dataset.steer === d.steer)); $$(".sw").forEach(b => { const k = b.dataset.sw; b.lastChild.textContent = w[k]; b.setAttribute("aria-pressed", w[k] !== "Off"); }); const on = d.sfx || d.music; $("sndOn").style.display = on ? "" : "none"; $("sndOff").style.display = on ? "none" : ""; $("bSound").setAttribute("aria-pressed", on); }
   /* ---- world map ---- */
@@ -1647,7 +1710,7 @@ class Game {
   }
 }
 /* a new version of the page reopens on the screen you were on; progress itself lives in Save */
-const boot = d => { Save.load(); const g = window.DragonDash = new Game(); g.cloud = new Cloud(g); g.api = { TRACKS, Save, AIPilot, Track, dartStats, View, Bank, STEER }; if (d && ["map", "shop", "stats"].includes(d.s)) g.go(d.s); };
+const boot = d => { Save.load(); const g = window.DragonDash = new Game(); g.cloud = new Cloud(g); g.api = { Controller, TRACKS, Save, AIPilot, Track, dartStats, View, Bank, STEER }; if (d && ["map", "shop", "stats"].includes(d.s)) g.go(d.s); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ s: window.DragonDash ? window.DragonDash.screen : "title" }));
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
 }

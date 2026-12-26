@@ -4,7 +4,7 @@ const PAGES = ["title", "map", "shop", "stats"];          // full pages; setting
 class Game {
   constructor() {
     Art.init(); this.canvas = $("game"); this.camera = new Camera(); this.view = new Renderer(this.canvas); this.hud = new HUD(this.view); this.input = new Input(this.canvas); this.sound = new SoundEngine(); this.cache = new Map(); this.outlines = []; this.sel = Math.min(Save.data.last, 24); this.world = TRACKS[this.sel].world; this.back = "title"; this.tab = "abilities"; this.pend = null; this.paused = false; this.t = 0; this.slow = 0; this.after = null; this.quipT = 0; this.pics = [];
-    this.input.onMode = () => this.syncTouch(); addEventListener("resize", () => this.view.resize(this.camera)); this.view.resize(this.camera); this.wire(); this.go("title");
+    this.input.onMode = () => this.syncTouch(); addEventListener("resize", () => this.view.resize(this.camera)); this.view.resize(this.camera); this.wire(); this.ctrl = new Controller(this); this.go("title");
     let last = performance.now(); const loop = now => { const ms = now - last; last = now; this.tick(ms / 1000); if (!document.hidden && ms < 200) this.view.adapt(ms, this.camera); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   }
   track(i) { let T = this.cache.get(i); if (!T) { T = new Track(TRACKS[i]); this.cache.set(i, T); if (this.cache.size > 2) this.cache.delete(this.cache.keys().next().value); } return T; }
@@ -13,7 +13,7 @@ class Game {
      Every delay in the game (`after`, slow motion, hit-stop) counts down here, so leaving
      a screen can never leave a timer behind. */
   tick(raw) {
-    const real = clamp(raw, 0, CONFIG.maxDt); this.t += real; this.sound.music(); for (const p of this.pics) p(this.t);
+    const real = clamp(raw, 0, CONFIG.maxDt); this.t += real; this.ctrl.poll(real); this.sound.music(); for (const p of this.pics) p(this.t);
     if (this.screen === "shop" && (this.quipT -= real) < 0) { this.quipT = 6; this.quipN = ((this.quipN ?? Math.floor(rand(QUIPS.length))) + 1) % QUIPS.length; $("quip").textContent = QUIPS[this.quipN]; }
     if (this.screen === "map" || this.screen === "shop" || this.screen === "stats") { this.sound.wind(0); return; }
     const R = this.race; let dt = this.paused ? 0 : real; if (dt) { if (this.after && (this.after.t -= dt) <= 0) { const f = this.after.f; this.after = null; f(); if (this.race !== R) return; } if (this.slow > 0) { this.slow -= dt; dt *= .25; } if (R.freeze > 0) { R.freeze -= real; dt = 0; } }
@@ -24,7 +24,7 @@ class Game {
     if (this.screen === "results" && (this.resT = (this.resT || 0) + real) > .4) { this.resT = 0; this.standings(); }
   }
   event(n, d) {
-    if (n === "flap") return this.sound.flap(d.speed); if (n === "ring") { this.camera.kick(2.6); this.race.say(d, "BOOST!", "#8ff0ff", 28); } if (n === "pad") this.camera.kick(1.4); if (n === "dash") this.camera.kick(.5); if (n === "nitro") this.camera.kick(3);
+    if (n === "flap") return this.sound.flap(d.speed); this.ctrl.event(n); if (n === "ring") { this.camera.kick(2.6); this.race.say(d, "BOOST!", "#8ff0ff", 28); } if (n === "pad") this.camera.kick(1.4); if (n === "dash") this.camera.kick(.5); if (n === "nitro") this.camera.kick(3);
     if (n === "go") this.hud.say("Go!", .9, "#7be05a"); if (n === "lap") this.hud.say("Lap " + (d.laps + 1), 1.1); if (n === "finalLap") this.hud.say("Final lap!", 1.4, "#ff8a3a"); if (n === "orb") $("bAbil").classList.remove("on"); this.sound.play(n === "finalLap" ? "lap" : n);
   }
   /* ---- end of race: slow motion, then pay out ---- */
@@ -36,7 +36,7 @@ class Game {
     d.coins += coins; const ups = Bank.addXp(xp); if (stars > old) d.stars[id] = stars; const nb = !d.best[id] || p.finished < d.best[id]; if (nb) d.best[id] = p.finished; d.races++; Save.store();
     if (D.index < 24 && unlocked(D.index + 1)) { this.sel = D.index + 1; this.world = TRACKS[this.sel].world; }
     this.res = { race, place, stars, rows, coins, xp, ups, nb, opened: D.index < 24 && !wasOpen && unlocked(D.index + 1), done: D.index === 24 && place <= 3 };
-    this.hud.say("Finish!", 1.6); this.sound.play(place <= 3 ? "finish" : "lose"); this.input.active = false; this.input.clear(); $("pads").hidden = $("bPause").hidden = true; this.slow = REDUCED ? 0 : 1.1; this.camera.kick(2); race.fx.confetti(p.x + View.ux * 60, p.y + View.uy * 60); this.after = { t: 2.5, f: () => this.results() };
+    this.hud.say("Finish!", 1.6); this.ctrl.event("finish"); this.sound.play(place <= 3 ? "finish" : "lose"); this.input.active = false; this.input.clear(); $("pads").hidden = $("bPause").hidden = true; this.slow = REDUCED ? 0 : 1.1; this.camera.kick(2); race.fx.confetti(p.x + View.ux * 60, p.y + View.uy * 60); this.after = { t: 2.5, f: () => this.results() };
   }
   results() {
     const r = this.res, d = Save.data, D = r.race.track.def; this.screen = "results"; $("results").hidden = false; $("results").scrollTop = 0; $("rTitle").textContent = r.done ? "Diabalon falls!" : r.place === 1 ? "You win!" : ORD[r.place] + " place"; $("rStars").innerHTML = this.starHtml(r.stars);
@@ -60,11 +60,11 @@ class Game {
     if (this.cloud) { name === "account" ? this.cloud.open() : this.cloud.draw(); if (name !== "account" && this.cloud.state === "waiting") this.cloud.later(); } if (name === "code") this.drawCode(); if (name === "map") this.drawMap(true); if (name === "shop") { this.quipT = 0; this.pics = [t => Art.toasty($("toasty"), t)]; this.drawShop(); } if (name === "stats") this.drawStats();
   }
   start(i = this.sel) {
-    if (!unlocked(i)) return; this.sel = i; this.world = TRACKS[i].world; Save.data.last = i; Save.store(); this.go("race"); this.sound.wake(); this.sound.setSong(TRACKS[i].world, 1); this.sound.step = 0; this.input.active = true; $("bPause").hidden = false; this.race = new Race(this.track(i), this.camera, this, this.input, false); this.syncTouch(); if (document.activeElement) document.activeElement.blur(); this.canvas.focus({ preventScroll: true });
+    if (!unlocked(i)) return; this.sel = i; this.world = TRACKS[i].world; Save.data.last = i; Save.store(); this.go("race"); this.sound.wake(); this.sound.setSong(TRACKS[i].world, 1); this.sound.step = 0; this.input.active = true; $("bPause").hidden = false; this.race = new Race(this.track(i), this.camera, this, this.input, false); if (this.input.gp && !this.ctrl.seen) this.race.hint = this.ctrl.seen = true; this.syncTouch(); if (document.activeElement) document.activeElement.blur(); this.canvas.focus({ preventScroll: true });
   }
   pause(on) { if (!this.input.active || on === this.paused) return; this.paused = on; $("pause").hidden = !on; this.input.clear(); this.switches(); if (on) $("resume").focus({ preventScroll: true }); else this.canvas.focus({ preventScroll: true }); }
   syncTouch() {
-    const t = this.input.touch, h = t ? "Use the left/right pad to turn, or drag anywhere. Pull down to brake. Boost burns fire, Bash slams rivals, and the purple button fires your ability." : "A and D turn, W flies, S brakes. Space boosts, Shift bashes, E uses your ability. Or hold the mouse left or right of Dart."; $$(".how").forEach(e => e.textContent = h); $("pads").hidden = !(t && this.input.active);
+    const t = this.input.touch, N = this.input.gp && this.input.gp.names, h = N ? "Left stick or d-pad turns, and Dart flies by himself. " + N.low + " boosts, " + N.left + " bashes, " + N.top + " uses your ability, " + N.right + " brakes, " + N.start + " pauses. The triggers and bumpers work too." : t ? "Use the left/right pad to turn, or drag anywhere. Pull down to brake. Boost burns fire, Bash slams rivals, and the purple button fires your ability." : "A and D turn, W flies, S brakes. Space boosts, Shift bashes, E uses your ability. Or hold the mouse left or right of Dart."; $$(".how").forEach(e => e.textContent = h); $("pads").hidden = !(t && this.input.active);
   }
   switches() { const d = Save.data, w = { sfx: d.sfx ? "On" : "Off", music: d.music ? "On" : "Off", touch: { auto: "Auto", on: "On", off: "Off" }[d.touch] }; $$("[data-steer]").forEach(b => b.setAttribute("aria-checked", b.dataset.steer === d.steer)); $$(".sw").forEach(b => { const k = b.dataset.sw; b.lastChild.textContent = w[k]; b.setAttribute("aria-pressed", w[k] !== "Off"); }); const on = d.sfx || d.music; $("sndOn").style.display = on ? "" : "none"; $("sndOff").style.display = on ? "none" : ""; $("bSound").setAttribute("aria-pressed", on); }
   /* ---- world map ---- */
@@ -117,6 +117,6 @@ class Game {
   }
 }
 /* a new version of the page reopens on the screen you were on; progress itself lives in Save */
-const boot = d => { Save.load(); const g = window.DragonDash = new Game(); g.cloud = new Cloud(g); g.api = { TRACKS, Save, AIPilot, Track, dartStats, View, Bank, STEER }; if (d && ["map", "shop", "stats"].includes(d.s)) g.go(d.s); };
+const boot = d => { Save.load(); const g = window.DragonDash = new Game(); g.cloud = new Cloud(g); g.api = { Controller, TRACKS, Save, AIPilot, Track, dartStats, View, Bank, STEER }; if (d && ["map", "shop", "stats"].includes(d.s)) g.go(d.s); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ s: window.DragonDash ? window.DragonDash.screen : "title" }));
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);

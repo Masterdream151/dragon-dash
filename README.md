@@ -53,6 +53,22 @@ npm run check    # checks index.html matches src/
 | `10-camera.js` to `13-hud.js` | Camera, drawing and HUD |
 | `14-race.js`, `15-game.js` | Race rules, combat, rewards and screens |
 
+### Accounts and cloud saves
+
+Players can sign in with Google or email, and their progress follows them. It's optional: without a Firebase config, a connection or an account, the game uses the save in the browser.
+
+| File | What it holds |
+|---|---|
+| `firebase-config.js` | The project's public web config. Loaded as is, so changing it needs no rebuild |
+| `firebase/firebase.js` | Firebase setup, sign-in, `saveGame`, `loadGame` and account deletion |
+| `firebase/firestore.rules` | Security rules. Publish changes in the Firebase console |
+| `firebase.bundle.js` | Generated: the file above plus the Firebase SDK |
+| `src/14b-cloud.js` | When to sync, what to do if two devices disagree, and the account screen |
+
+After changing `firebase/firebase.js`, run `npm install` once and then `npm run build:firebase`.
+
+There is no `.env` file on purpose. GitHub Pages serves these files as they are, and a Firebase web config is public anyway. The rules and the authorized domains list are what protect saves. Never commit a service account key.
+
 ### Add a track
 
 Add an entry to `TRACKS` in `03-data.js`. Most tracks are a small floor plan, and the track runs around the outline of the `X` cells:

@@ -48,7 +48,9 @@ const Save = {
     const S = f[19].slice(1), B = f[20].slice(1); TRACKS.forEach((t, i) => { const a = clamp(+S[i] || 0, 0, 3), b = parseInt(B.slice(i * 4, i * 4 + 4), 36) || 0; if (a) stars[t.id] = a; if (b) best[t.id] = b / 100; });
     return this.clean({ coins: v[0], xp: v[1], level: v[2], points: v[3], stats: { speed: v[4], strength: v[5], agility: v[6] }, abilities: Object.fromEntries(Object.keys(ABILITIES).map((k, i) => [k, clamp(v[7 + i] || 0, 0, 5)])), equip: key(ABILITIES, v[11]), gear: pick(GEAR, v[12]), skins: { emerald: 1, ...pick(SKINS, v[13]) }, skin: key(SKINS, v[14]), last: v[15], races: v[16], steer: key(STEER, v[17]), sfx: !!(v[18] & 1), music: !!(v[18] & 2), touch: this.data.touch, stars, best });
   },
-  store() { try { localStorage.setItem("dragon-dash", JSON.stringify(this.data)); } catch (e) {} },
+  quiet() { try { localStorage.setItem("dragon-dash", JSON.stringify(this.data)); } catch (e) {} },      // write without telling the cloud
+  store() { this.quiet(); if (this.onStore) this.onStore(); },
+  blankCode() { const d = this.data; this.data = this.fresh(); const c = this.code(); this.data = d; return c; },
   reset() { const { sfx, music, touch, steer } = this.data; this.data = { ...this.fresh(), sfx, music, touch, steer }; this.store(); }
 };
 

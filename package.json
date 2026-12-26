@@ -1,8 +1,16 @@
 {
   "name": "dragon-dash",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Arcade dragon racing game drawn entirely on canvas, with no image or audio files",
-  "scripts": { "build": "node build.mjs", "check": "node build.mjs --check" }
+  "scripts": {
+    "build": "node build.mjs",
+    "build:firebase": "esbuild firebase/firebase.js --bundle --minify --format=esm --target=es2020 --external:./firebase-config.js --legal-comments=none --outfile=firebase.bundle.js",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.1"
+  }
 }

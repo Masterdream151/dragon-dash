@@ -1,5 +1,6 @@
 // Joins src/page.html and every src/*.js (in name order) into one self-contained index.html.
 //   node build.mjs           write index.html
+//   npm run build:firebase   rebuild firebase.bundle.js after changing firebase/firebase.js
 //   node build.mjs --check   fail if index.html is out of date or the script has a syntax error
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import vm from "node:vm";

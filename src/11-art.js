@@ -70,19 +70,36 @@ const Art = {
     }
     g.globalAlpha = 1;
   },
+  /* other wing families, drawn for one side with the body along x */
+  wing(g, s, W, sw, beat, ink) {
+    const leaf = (x, y, an, l, w, c, vein) => { g.save(); g.translate(x, y); g.rotate(an); g.fillStyle = c; g.lineWidth = 3; g.strokeStyle = ink; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * .25, -w, l * .85, -w * 1.1, l, 0); g.bezierCurveTo(l * .9, w * .8, l * .3, w * .7, 0, 0); g.fill(); g.stroke(); if (vein) { g.lineWidth = 1.8; g.strokeStyle = vein; g.beginPath(); g.moveTo(l * .1, 0); g.lineTo(l * .9, 0); g.moveTo(l * .35, 0); g.lineTo(l * .62, -w * .6); g.moveTo(l * .45, 0); g.lineTo(l * .72, w * .4); g.stroke(); } g.restore(); };
+    if (s.wings === "double") { const f = beat * .22; leaf(-7, 7, 2.15 + f - sw * .012, W * .86, 9, s.wing2, s.dark); leaf(7, 7, 1.18 - f + sw * .012, W, 10.5, s.wing, s.dark); }
+    else if (s.wings === "moth") {
+      g.lineWidth = 3.4; g.strokeStyle = ink; g.fillStyle = s.wing2; g.beginPath(); g.moveTo(-4, 6); g.bezierCurveTo(-14, W * .3, -20 - sw, W * .8, -30 - sw, W * .72); g.bezierCurveTo(-44 - sw, W * .6, -34, W * .16, -14, 5); g.fill(); g.stroke();
+      g.fillStyle = s.wing; g.beginPath(); g.moveTo(12, 5); g.bezierCurveTo(30 - sw, W * .3, 24 - sw, W * 1.05, 4 - sw, W); g.bezierCurveTo(-10 - sw, W * .95, -20 - sw * .5, W * .6, -10, 6); g.fill(); g.stroke();
+      for (const [x, y, q] of [[7 - sw * .8, W * .68, 8], [-23 - sw * .7, W * .5, 6]]) { g.fillStyle = s.dark; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = s.horn; g.beginPath(); g.arc(x, y, q * .62, 0, TAU); g.fill(); g.fillStyle = ink; g.beginPath(); g.arc(x, y, q * .3, 0, TAU); g.fill(); }
+    } else {                                             // feather
+      for (let i = 5; i >= 0; i--) { const f = i / 5, x = lerp(-9, 1 - sw * .5, f), y = lerp(8, W * .52, f); leaf(x, y, lerp(2.75, 1.75, f) + sw * .012, lerp(20, W * .62, f), 6.5, i % 2 ? s.wing2 : s.wing); }
+      for (let i = 3; i >= 0; i--) { const f = i / 3; leaf(lerp(2, 9 - sw * .4, f), lerp(7, W * .5, f), 2.5 - f * .5, 17, 6, s.light); }
+      for (const [w, c] of [[8.4, ink], [4.8, s.body]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(8, 6); g.quadraticCurveTo(19 - sw * .4, W * .3, 8 - sw * .6, W * .6); g.stroke(); }
+    }
+  },
   dragon(g, d) {
     const s = d.spec, k = s.size * 1.18, ink = "#22130c", z = d.alt, bank = d.bank; g.save(); g.lineJoin = g.lineCap = "round";
     // tail: outline pass, colour pass, then the tip
     const T = d.tail; g.translate(View.ux * z, View.uy * z);
-    for (const pass of [0, 1]) for (let i = T.length - 1; i >= 0; i--) { const r = (9.6 - i * 1.05) * k; g.fillStyle = pass ? (i % 2 ? s.body : s.dark) : ink; g.beginPath(); g.arc(T[i].x, T[i].y, r + (pass ? 0 : 2.6), 0, TAU); g.fill(); }
+    for (const pass of [0, 1]) for (let i = T.length - 1; i >= 0; i--) { const r = (9.6 - i * 1.05) * k * (s.tw || 1); g.fillStyle = pass ? (i % 2 ? s.body : s.dark) : ink; g.beginPath(); g.arc(T[i].x, T[i].y, r + (pass ? 0 : 2.6), 0, TAU); g.fill(); }
     const a = T[5], b = T[6]; g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); g.scale(k, k); g.fillStyle = s.wing2; g.strokeStyle = ink; g.lineWidth = 2.6; g.beginPath();
-    if (s.spade === 0) { g.moveTo(0, 0); g.lineTo(5, -9); g.lineTo(18, 0); g.lineTo(5, 9); } else if (s.spade === 1) { g.moveTo(-1, 0); g.lineTo(3, -10); g.lineTo(8, -3); g.lineTo(17, -7); g.lineTo(13, 0); g.lineTo(17, 7); g.lineTo(8, 3); g.lineTo(3, 10); } else { g.moveTo(-2, 0); g.quadraticCurveTo(4, -13, 16, -9); g.quadraticCurveTo(10, 0, 16, 9); g.quadraticCurveTo(4, 13, -2, 0); } g.closePath(); g.fill(); g.stroke(); g.restore();
+    if (s.spade === 3) { g.fillStyle = s.horn; g.moveTo(-3, -5); g.lineTo(2, -13); g.lineTo(7, -8); g.lineTo(15, -11); g.lineTo(15, -3); g.lineTo(22, 0); g.lineTo(15, 3); g.lineTo(15, 11); g.lineTo(7, 8); g.lineTo(2, 13); g.lineTo(-3, 5); }
+    else if (s.spade === 4) { for (const [an, l] of [[-.75, 20], [.75, 20], [-.38, 25], [.38, 25], [0, 28]]) { g.save(); g.rotate(an); g.fillStyle = Math.abs(an) > .5 ? s.wing2 : s.wing; g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(l * .5, -7, l, 0); g.quadraticCurveTo(l * .5, 7, -2, 0); g.fill(); g.stroke(); g.restore(); } g.beginPath(); }
+    else if (s.spade === 5) { g.moveTo(-3, -4); g.quadraticCurveTo(8, -16, 24, -10); g.quadraticCurveTo(14, -5, 17, 0); g.quadraticCurveTo(14, 5, 24, 10); g.quadraticCurveTo(8, 16, -3, 4); }
+    else if (s.spade === 0) { g.moveTo(0, 0); g.lineTo(5, -9); g.lineTo(18, 0); g.lineTo(5, 9); } else if (s.spade === 1) { g.moveTo(-1, 0); g.lineTo(3, -10); g.lineTo(8, -3); g.lineTo(17, -7); g.lineTo(13, 0); g.lineTo(17, 7); g.lineTo(8, 3); g.lineTo(3, 10); } else { g.moveTo(-2, 0); g.quadraticCurveTo(4, -13, 16, -9); g.quadraticCurveTo(10, 0, 16, 9); g.quadraticCurveTo(4, 13, -2, 0); } g.closePath(); g.fill(); g.stroke(); g.restore();
     g.translate(d.x, d.y); g.rotate(d.heading + (d.isPlayer ? 0 : d.roll ? d.roll : d.stun > 0 ? Math.sin(d.stun * 40) * .35 : 0)); g.scale(k, k); if (d.isPlayer && d.roll) g.scale(1, Math.cos(d.roll) || .05); if (d.wake > 0 && Math.sin(d.wake * 40) > .3) g.globalAlpha = .45;
     const eyes = s.armor ? "#ffd23e" : "#fff";
     // wings: flap changes span and sweep, banking shortens the low wing and stretches the high one
     const beat = Math.sin(d.flap), tuck = d.boosting ? .84 : 1;
     for (const side of [-1, 1]) {
-      const W = s.span * tuck * (.86 + .16 * Math.cos(d.flap)) * (1 - side * bank * .34), sw = beat * 7 + (d.boosting ? 12 : 0) + (s.sweep || 0), C = s.chord || 1; g.save(); g.scale(1, side);
+      const W = s.span * tuck * (.86 + .16 * Math.cos(d.flap)) * (1 - side * bank * .34), sw = beat * 7 + (d.boosting ? 12 : 0) + (s.sweep || 0), C = s.chord || 1; g.save(); g.scale(1, side); if (s.wings && s.wings !== "bat") { this.wing(g, s, W, sw, beat, ink); g.restore(); continue; }
       g.beginPath(); g.moveTo(11, 6); g.quadraticCurveTo(20 - sw * .4, W * .34, 13 - sw * .6, W * .56); g.quadraticCurveTo(8 - sw, W * .82, -9 - sw, W + 3); g.quadraticCurveTo(-10 * C - sw * .8, W * .8, -21 * C - sw * .6, W * .7); g.quadraticCurveTo(-14 * C - sw * .4, W * .55, -23 * C - sw * .3, W * .4); g.quadraticCurveTo(-13 * C, W * .3, -15, 5); g.closePath();
       g.fillStyle = s.wing; g.fill(); g.lineWidth = 3.4; g.strokeStyle = ink; g.stroke();
       g.fillStyle = s.wing2; g.beginPath(); g.moveTo(-15, 5); g.quadraticCurveTo(-13 * C, W * .3, -23 * C - sw * .3, W * .4); g.quadraticCurveTo(-14 * C - sw * .4, W * .55, -21 * C - sw * .6, W * .7); g.lineTo(-10 - sw * .5, W * .6); g.lineTo(-6, 6); g.fill();
@@ -91,19 +108,34 @@ const Art = {
       for (const [w, c] of [[7.4, ink], [4, s.body]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(8, 6); g.quadraticCurveTo(18 - sw * .4, W * .34, 12 - sw * .6, W * .56); g.quadraticCurveTo(6 - sw, W * .8, -8 - sw, W); g.stroke(); } g.restore();
     }
     // body squashes and rolls as it banks
+    const BL = s.bl || 1, BW = s.bw || 1, H = s.hs || 1;
     g.save(); g.scale(1, 1 - Math.abs(bank) * .2); g.strokeStyle = ink; g.lineWidth = 3.4;
-    g.fillStyle = s.dark; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(-13, e * 12, 8, 5.5, e * .5, 0, TAU); g.fill(); g.stroke(); }
-    g.fillStyle = s.body; g.beginPath(); g.ellipse(-1, 0, 23, 14.5, 0, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = s.light; g.beginPath(); g.ellipse(-2, -bank * 7, 17, 7, 0, 0, TAU); g.fill();
+    g.fillStyle = s.dark; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(-13 * BL, e * 12 * BW, 8, 5.5, e * .5, 0, TAU); g.fill(); g.stroke(); }
+    g.fillStyle = s.body; g.beginPath(); g.ellipse(-1, 0, 23 * BL, 14.5 * BW, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = s.light; g.beginPath(); g.ellipse(-2, -bank * 7, 17 * BL, 7 * BW, 0, 0, TAU); g.fill();
+    if (s.pat === "stripes") { g.strokeStyle = s.dark; g.lineWidth = 3.6; for (const x of [-15, -7, 1, 9]) for (const e of [-1, 1]) { g.beginPath(); g.moveTo(x * BL, e * 12.4 * BW * Math.sqrt(1 - (x / 25) ** 2)); g.lineTo((x - 2) * BL, e * 6 * BW); g.stroke(); } g.strokeStyle = ink; }
+    if (s.pat === "spots") { g.fillStyle = s.dark; for (const [x, y, q] of [[-12, 8, 2.8], [-3, 10, 2.4], [8, 8, 2.4], [-15, -7, 2.4], [-5, -10, 2.8], [6, -9, 2.2]]) { g.beginPath(); g.arc(x * BL, y * BW, q, 0, TAU); g.fill(); } }
+    if (s.pat === "plates") { g.lineWidth = 2.6; for (const x of [-15, -5, 5]) { g.fillStyle = s.dark; g.beginPath(); g.moveTo(x - 5, -10 * BW); g.quadraticCurveTo(x + 9, 0, x - 5, 10 * BW); g.quadraticCurveTo(x + 1, 0, x - 5, -10 * BW); g.fill(); g.stroke(); } }
+    if (s.pat === "cracks") { g.strokeStyle = s.wing; g.lineWidth = 2.6; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(-19, e * 5); g.lineTo(-12, e * 9); g.lineTo(-6, e * 6); g.lineTo(2, e * 11); g.lineTo(9, e * 7); g.stroke(); } g.strokeStyle = ink; }
     g.fillStyle = s.wing2; g.lineWidth = 2; for (const x of [-18, -9, 0]) { g.beginPath(); g.moveTo(x + 8, -bank * 5); g.lineTo(x - 2, -5 - bank * 5); g.lineTo(x - 5, -bank * 5); g.lineTo(x - 2, 5 - bank * 5); g.closePath(); g.fill(); g.stroke(); }
     if (s.armor) for (const x of [-15, -3, 9]) for (const e of [-1, 1]) { g.fillStyle = s.armor; g.beginPath(); g.moveTo(x - 6, e * 4); g.lineTo(x + 6, e * 4); g.lineTo(x + 4, e * 14); g.lineTo(x - 1, e * 18); g.lineTo(x - 6, e * 13); g.closePath(); g.fill(); g.stroke(); }
     g.restore();
     // head leads into the turn
-    g.translate(18, 0); g.rotate(bank * .34); g.strokeStyle = ink; g.lineWidth = 3;
+    g.translate(18 * BL, 0); g.rotate(bank * .34); g.scale(H, H); g.strokeStyle = ink; g.lineWidth = 3;
+    if (s.crest === "mane") for (let i = 6; i >= 0; i--) { const e = i % 2 ? 1 : -1, x = 3 - i * 4.4; g.fillStyle = i % 3 ? s.wing : s.wing2; g.beginPath(); g.moveTo(x + 6, e * 2); g.quadraticCurveTo(x - 2, e * (13 - i * .5), x - 14, e * (11 + Math.sin(d.flap * .5 + i) * 2)); g.quadraticCurveTo(x - 6, e * 4, x - 3, 0); g.fill(); g.stroke(); }
+    if (s.crest === "collar") { g.fillStyle = s.light; g.beginPath(); for (let i = 0; i <= 11; i++) { const an = i / 11 * TAU, q = i % 2 ? 12 : 15.5; g.lineTo(-3 + Math.cos(an) * q * .62, Math.sin(an) * q); } g.closePath(); g.fill(); g.stroke(); }
+    if (s.crest === "plume") for (const [e, l] of [[-.5, 20], [.5, 20], [0, 26]]) { g.save(); g.translate(2, 0); g.rotate(Math.PI + e); g.fillStyle = e ? s.wing2 : s.wing; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .5, -6, l, 0); g.quadraticCurveTo(l * .5, 6, 0, 0); g.fill(); g.stroke(); g.restore(); }
+    if (s.crest === "spines") for (const x of [-20, -11, -2]) { g.fillStyle = s.horn; g.beginPath(); g.moveTo(x + 9, -2.6); g.lineTo(x - 5, 0); g.lineTo(x + 9, 2.6); g.closePath(); g.fill(); g.stroke(); }
+    if (s.face === "antennae") for (const e of [-1, 1]) { const q = Math.sin(d.flap * .4) * 2; for (const [w, c] of [[5, ink], [2.2, s.horn]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(14, e * 5); g.quadraticCurveTo(30, e * 14, 37 + q, e * 21); g.stroke(); } g.lineWidth = 2.4; g.strokeStyle = ink; g.fillStyle = s.horn; g.beginPath(); g.arc(37 + q, e * 21, 3.6, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 3; }
+    if (s.face === "ears") for (const e of [-1, 1]) { g.fillStyle = s.wing; g.beginPath(); g.moveTo(6, e * 6); g.quadraticCurveTo(2, e * 21, -11, e * 22); g.quadraticCurveTo(-7, e * 15, -12, e * 11); g.quadraticCurveTo(-4, e * 9, -1, e * 4); g.closePath(); g.fill(); g.stroke(); }
+    if (s.face === "whiskers") for (const e of [-1, 1]) for (const [w, c] of [[4.4, ink], [2, s.horn]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(25, e * 6); g.quadraticCurveTo(26, e * 18, 8, e * (23 + Math.sin(d.flap * .6) * 3)); g.stroke(); } g.strokeStyle = ink; g.lineWidth = 3;
+    if (s.face === "ram") for (const e of [-1, 1]) for (const [w, c] of [[11, ink], [6.4, s.horn]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(5, e * 7); g.bezierCurveTo(-10, e * 13, -10, e * 25, 4, e * 23); g.quadraticCurveTo(12, e * 21, 10, e * 16); g.stroke(); } g.strokeStyle = ink; g.lineWidth = 3;
     for (const e of [-1, 1]) for (let h = 0; h < s.horns; h++) { g.fillStyle = s.horn; g.beginPath(); g.moveTo(9 - h * 5, e * (5 + h)); g.quadraticCurveTo(-2 - h * 5, e * (12 + h * 2), -10 - h * 3 + (s.horns < 3 ? -3 : 3), e * (11 + h * 4)); g.quadraticCurveTo(-2 - h * 4, e * (6 + h), 2 - h * 4, e * 3); g.closePath(); g.fill(); g.stroke(); }
     g.fillStyle = s.body; g.beginPath(); g.moveTo(-2, -9); g.quadraticCurveTo(10, -15, 17, -8); g.quadraticCurveTo(30, -8.5, 30, 0); g.quadraticCurveTo(30, 8.5, 17, 8); g.quadraticCurveTo(10, 15, -2, 9); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = s.light; g.beginPath(); g.ellipse(21, 0, 6.5, 5, 0, 0, TAU); g.fill(); g.fillStyle = ink; g.beginPath(); g.arc(25.5, -3, 1.4, 0, TAU); g.arc(25.5, 3, 1.4, 0, TAU); g.fill();
-    for (const e of [-1, 1]) { g.fillStyle = eyes; g.lineWidth = 2.2; g.beginPath(); g.ellipse(9.5, e * 8.2, 6, 5, e * .25, 0, TAU); g.fill(); g.stroke(); g.fillStyle = ink; g.beginPath(); g.arc(11.6, e * 8.6, 2.9, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(12.6, e * 8.6 - 1, 1, 0, TAU); g.fill(); }
+    if (s.face === "beak") { g.fillStyle = s.horn; g.beginPath(); g.moveTo(19, -7); g.quadraticCurveTo(30, -7, 38, 0); g.quadraticCurveTo(30, 7, 19, 7); g.quadraticCurveTo(23, 0, 19, -7); g.fill(); g.stroke(); }
+    if (s.face === "ram") for (const e of [-1, 1]) { g.fillStyle = "#fff6da"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(22, e * 6); g.quadraticCurveTo(31, e * 13, 37, e * 7); g.quadraticCurveTo(31, e * 8, 28, e * 3.5); g.closePath(); g.fill(); g.stroke(); }
+    const Y = s.es || 1; for (const e of [-1, 1]) { g.fillStyle = eyes; g.lineWidth = 2.2; g.beginPath(); g.ellipse(9.5, e * 8.2, 6 * Y, 5 * Y, e * .25, 0, TAU); g.fill(); g.stroke(); g.fillStyle = ink; g.beginPath(); g.arc(11.6, e * 8.6, 2.9 * Y, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(12.6, e * 8.6 - 1, 1, 0, TAU); g.fill(); }
     g.restore();
   },
   /* Shield, stun stars, and the little gauges that ride with a dragon. */
@@ -132,8 +164,8 @@ const Art = {
   },
   /* A dragon posed for menus: nose up, wings beating. */
   portrait(canvas, spec, t, zoom = 1) {
-    const g = canvas.getContext("2d"), w = canvas.width, v = { rot: View.rot, x: View.x, y: View.y }; View.set(0, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, w); g.translate(w / 2, w * .44); const k = w / 158 * zoom / (spec.size || 1); g.scale(k, k);
-    this.dragon(g, { spec, x: 0, y: 0, alt: 0, heading: -Math.PI / 2, bank: Math.sin(t * 1.3) * .25, flap: t * 8, boosting: false, stun: 0, wake: 0, isPlayer: true, roll: 0, tail: Array.from({ length: 7 }, (_, i) => ({ x: Math.sin(t * 3 - i * .7) * i * 1.8, y: 19 + i * 8 })) }); View.set(v.rot, v.x, v.y);
+    const g = canvas.getContext("2d"), w = canvas.width, v = { rot: View.rot, x: View.x, y: View.y }; View.set(0, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, w); g.translate(w / 2, w * .44); const k = w / (158 + Math.max(0, (spec.tg || 1) - 1) * 62) * zoom / (spec.size || 1); g.scale(k, k);
+    this.dragon(g, { spec, x: 0, y: 0, alt: 0, heading: -Math.PI / 2, bank: Math.sin(t * 1.3) * .25, flap: t * 8, boosting: false, stun: 0, wake: 0, isPlayer: true, roll: 0, tail: Array.from({ length: 7 }, (_, i) => ({ x: Math.sin(t * 3 - i * .7) * i * 1.8, y: 19 + i * 8 * (spec.tg || 1) })) }); View.set(v.rot, v.x, v.y);
   },
   toasty(canvas, t) {                                   // the shopkeeper: round, sleepy, proud of his apron
     const g = canvas.getContext("2d"), w = canvas.width; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, w); g.scale(w / 120, w / 120); const y = Math.sin(t * 2.2) * 1.6, blink = mod(t, 3.7) < .13; g.lineWidth = 3.4; g.lineJoin = g.lineCap = "round"; g.strokeStyle = "#3b1f0e";

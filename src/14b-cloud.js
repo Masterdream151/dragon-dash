@@ -32,7 +32,7 @@ class Cloud {
     } catch (e) { this.state = navigator.onLine === false ? "offline" : "error"; }
     finally { this.busy = false; this.draw(); if (this.again) { this.again = false; this.later(); } }
   }
-  take(code) { const g = this.game, d = Save.decode(code), { sfx, music, touch } = Save.data; Save.data = { ...d, sfx, music, touch }; Save.quiet(); this.agree(code); g.sel = Math.min(Save.data.last, 24); g.world = TRACKS[g.sel].world; if (["title", "map", "shop", "stats", "code", "account"].includes(g.screen)) { g.race = null; g.go(g.screen); } }
+  take(code) { const g = this.game, d = Save.decode(code), { sfx, music, touch } = Save.data; Save.data = { ...d, sfx, music, touch }; Save.quiet(); this.agree(code); g.sel = Math.min(Save.data.last, 24); g.world = TRACKS[g.sel].world; if (["title", "map", "shop", "stats", "dragon", "code", "account"].includes(g.screen)) { g.race = null; g.go(g.screen); } }
   choose(code) { this.ask = { code: code || Save.blankCode(), fresh: !code }; this.state = "choose"; if (this.game.screen === "title") this.game.go("account"); }
   async keep(which) {
     const a = this.ask; if (!a || !this.user) return; this.ask = null; const code = which === "cloud" ? a.code : Save.code(); this.state = "saving"; this.draw();

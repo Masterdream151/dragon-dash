@@ -53,7 +53,7 @@ class Controller {
     if (g.input.active && !g.paused) return; g.screen === screen ? this.nearest() : this.settle();
   }
   menu(dt, now, hit, x, y) {
-    const g = this.game, s = g.screen, home = () => { g.sound.play("tap"); if (g.paused) return g.pause(false); if (s === "title") return; g.go(["shop", "stats"].includes(s) ? "back" : s === "results" ? "map" : "title"); this.settle(); };
+    const g = this.game, s = g.screen, home = () => { g.sound.play("tap"); if (g.paused) return g.pause(false); if (s === "title") return; g.go(["shop", "stats", "dragon"].includes(s) ? "back" : s === "results" ? "map" : "title"); this.settle(); };
     if (s === "race" && !g.paused) return; if (!this.list().includes(document.activeElement)) this.at && this.last === s ? this.nearest() : this.settle(); this.last = s;
     const d = now[12] || y < -.55 ? "u" : now[13] || y > .55 ? "d" : now[14] || x < -.55 ? "l" : now[15] || x > .55 ? "r" : null; this.wait -= dt;
     if (d && (d !== this.dir || this.wait <= 0)) { this.wait = d !== this.dir ? .38 : .13; this.move(d === "l" ? -1 : d === "r" ? 1 : 0, d === "u" ? -1 : d === "d" ? 1 : 0); } this.dir = d;

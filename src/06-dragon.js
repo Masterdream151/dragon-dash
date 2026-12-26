@@ -68,7 +68,7 @@ class Dragon {
     this.bank += (clamp(this.spin / F.turn + (this.dashT > 0 ? this.dashSide * .9 : 0), -1.2, 1.2) - this.bank) * damp(9, dt);
     const altTo = F.altitude + (this.boosting ? 13 : 0) + (this.dashT > 0 ? 9 : 0) - (this.out ? 12 : 0) + Math.sin(this.flap) * 1.6; this.altV += ((altTo - this.alt) * 90 - this.altV * 11) * dt; this.alt = Math.max(7, this.alt + this.altV * dt);
     const beat = Math.floor(this.flap / TAU); this.flap += dt * (this.boosting ? 21 : 7 + c.throttle * 5); if (this.isPlayer && live && Math.floor(this.flap / TAU) !== beat) race.event("flap", this);
-    let px = this.x - cx * 19 * this.spec.size, py = this.y - sy * 19 * this.spec.size, gap = 9.8 * this.spec.size;
+    let px = this.x - cx * 19 * this.spec.size, py = this.y - sy * 19 * this.spec.size, gap = 9.8 * this.spec.size * (this.spec.tg || 1);
     this.tail.forEach((q, i) => { const w = Math.sin(this.flap * .7 - i * .9) * (i * 5) * dt; q.x += -sy * w; q.y += cx * w; const dx = q.x - px, dy = q.y - py, d = Math.hypot(dx, dy) || 1; if (d > gap) { q.x = px + dx / d * gap; q.y = py + dy / d * gap; } px = q.x; py = q.y; });
   }
   collideWalls(track, race, dt) {

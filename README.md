@@ -27,6 +27,7 @@ You can also hold the mouse left or right of Dart to steer. Steering has three l
 - Body-checks, stamina, knockouts and four abilities: Fireball, Flame Shield, Sky Dash and Gust Push
 - Rivals with their own racing styles
 - XP and stat points, Toasty's Shop, gear and skins
+- Eight dragons to buy or earn, free paint colors, and your own dragon name
 - A funk soundtrack with a different groove for each world
 - Progress saved in the browser with `localStorage`, plus a save code to carry it to another phone or browser
 
@@ -70,6 +71,10 @@ Players can sign in with Google or email, and their progress follows them. It's 
 After changing `firebase/firebase.js`, run `npm install` once and then `npm run build:firebase`.
 
 There is no `.env` file on purpose. GitHub Pages serves these files as they are, and a Firebase web config is public anyway. The rules and the authorized domains list are what protect saves. Never commit a service account key.
+
+### Add a dragon
+
+Add an entry to `DRAGONS` in `03-data.js`: shape fields, colors, a `trait` that multiplies flight stats, a price, and optionally a `goal` that unlocks it for free. Add new ones at the end, because save codes store dragons by position.
 
 ### Add a track
 

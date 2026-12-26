@@ -21,6 +21,36 @@ const WORLDS = [
 /* Racers. `stats` multiply CONFIG.flight, `kind` picks the driving personality,
    `sweep`/`chord` reshape the wings, `armor` adds plates. */
 const DART = { id: "dart", name: "Dart", kind: "player", size: 1, span: 42, horns: 2, spade: 0, sweep: 0, chord: 1, stats: { top: 1, accel: 1, turn: 1, weight: 1, stam: 100 } };
+/* Dragons the player can fly. Shape fields are read by Art.dragon: size, span, horns, spade (tail tip 0-5),
+   sweep/chord (bat wings), bl/bw (body length/width), tw/tg (tail thickness/spacing), hs/es (head/eyes),
+   wings: bat | moth | feather | double, plus pat, crest and face extras.
+   `trait` multiplies flight stats. Buy with coins, or earn free with `goal`: [text, target, progress(save)]. */
+const DRAGONS = {
+  dart:   { name: "Dart", text: "Quick, loyal and good at everything.", price: 0, look: null, trait: {}, size: 1, span: 42, horns: 2, spade: 0 },
+  pip:    { name: "Pip", text: "Tiny and twisty. +5% turning, but easy to shove.", price: 1200, trait: { turn: 1.05, accel: 1.05, weight: .82 }, size: .86, span: 36, horns: 1, spade: 2, bl: .84, bw: 1.12, tg: .8, hs: 1.26, es: 1.28, pat: "spots", face: "ears",
+    look: { body: "#ff9a4d", dark: "#c25a1c", light: "#ffe0b0", wing: "#8fe0d0", wing2: "#45b8a8", horn: "#fff6da", trail: "#ffd35a", core: "#ff8a3a" } },
+  tusk:   { name: "Tusk", text: "A flying boulder. +12% bash power, very hard to move.", price: 2500, trait: { knock: 1.12, weight: 1.3, turn: .97 }, size: 1.12, span: 43, horns: 0, spade: 3, sweep: -3, chord: 1.25, bl: 1, bw: 1.28, tw: 1.22, hs: 1.12, face: "ram", pat: "plates",
+    look: { body: "#8a7a6a", dark: "#574a3f", light: "#cdbda8", wing: "#c25a3a", wing2: "#8a3a24", horn: "#f3e2bf", trail: "#e8b06a", core: "#c2552a" } },
+  ribbon: { name: "Ribbon", text: "Long, silky and slippery. +15% grip in corners.", price: 4000, trait: { grip: 1.15, accel: 1.04, weight: .92 }, size: .98, span: 31, horns: 2, spade: 5, sweep: 6, chord: .9, bl: 1.12, bw: .8, tw: .92, tg: 1.55, pat: "stripes", crest: "mane", face: "whiskers",
+    look: { body: "#e8344f", dark: "#9c1a34", light: "#ffd27a", wing: "#ffcf4a", wing2: "#f0962a", horn: "#ffe9a8", trail: "#ff8fb0", core: "#ffcf4a" } },
+  luna:   { name: "Luna", text: "Soft wings, moonlit dust. Wind rings launch 10% faster.", price: 9000, goal: ["Earn 45 stars", 45, d => Object.values(d.stars).reduce((a, b) => a + b, 0)], trait: { launch: 1.1, turn: 1.02, weight: .9 }, size: .98, span: 43, horns: 0, spade: 2, wings: "moth", bw: 1.02, es: 1.15, crest: "collar", face: "antennae", pat: "spots",
+    look: { body: "#7a6fd0", dark: "#463c94", light: "#d6d0ff", wing: "#cfe6ff", wing2: "#8fa8f0", horn: "#fff2c0", trail: "#cfd8ff", core: "#8f7af0" } },
+  skit:   { name: "Skitter", text: "Four buzzing wings. +12% acceleration, +3% turning.", price: 12000, goal: ["Knock out 100 rivals", 100, d => d.life.ko], trait: { accel: 1.12, turn: 1.03, weight: .88 }, size: .97, span: 42, horns: 0, spade: 1, wings: "double", bl: 1.05, bw: .86, tw: .82, tg: 1.12, es: 1.35, face: "antennae", pat: "stripes",
+    look: { body: "#17b890", dark: "#0b6f62", light: "#b8ffdc", wing: "#d8fff4", wing2: "#7fe6d8", horn: "#ffe27a", trail: "#a8ffe0", core: "#1fd0a0" } },
+  zephyr: { name: "Zephyr", text: "Feathered sky-rider. +4% top speed, +10% nitro time.", price: 15000, goal: ["Fly 150 perfect turns", 150, d => d.life.perfect], trait: { top: 1.04, nitro: 1.1, knock: .95 }, size: 1.02, span: 47, horns: 0, spade: 4, wings: "feather", crest: "plume", face: "beak",
+    look: { body: "#f7f3ea", dark: "#a9b4cc", light: "#ffffff", wing: "#5aa8f0", wing2: "#2c6fc4", horn: "#ffb52e", trail: "#d8f0ff", core: "#5ac0ff" } },
+  cinder: { name: "Emberlord", text: "Born in the volcano. +3% speed, +8% bash power, heavy.", price: 25000, goal: ["Win the Throne of Diabalon", 1, d => d.stars["throne-of-diabalon"] === 3 ? 1 : 0], trait: { top: 1.03, knock: 1.08, weight: 1.15 }, size: 1.12, span: 46, horns: 3, spade: 1, sweep: 4, chord: 1.32, bw: 1.08, tw: 1.1, armor: "#5a4a5e", pat: "cracks", crest: "spines",
+    look: { body: "#33262f", dark: "#150d14", light: "#6a4a50", wing: "#ff6a1f", wing2: "#b8240f", horn: "#ffcf5a", trail: "#ff7a2a", core: "#ff3a14" } }
+};
+const DEFAULT_NAME = "Dart", cleanName = s => [...String(s).normalize("NFC").replace(/[^\p{L}\p{N} .'-]/gu, "").replace(/\s+/g, " ").trim()].slice(0, 12).join("").trim();
+const goalMet = (id, d) => { const g = DRAGONS[id].goal; return !!g && g[2](d) >= g[1]; }, owns = (id, d = Save.data) => id === "dart" || !!d.dragons[id] || goalMet(id, d);
+const mix = (hex, to, k) => "#" + [1, 3, 5].map(i => Math.round(lerp(parseInt(hex.slice(i, i + 2), 16), to, k)).toString(16).padStart(2, "0")).join("");
+/* What the player's dragon looks like: its shape, then its own colours or a skin, then any paint on top. */
+function mySpec(d = Save.data, id = d.dragon, skin = d.skin, paint = d.paint) {
+  const D = DRAGONS[id], s = { ...DART, ...D, ...SKINS[skin], ...(skin === "emerald" && D.look), id: "dart", name: d.name, stats: DART.stats };
+  if (paint.body) Object.assign(s, { body: paint.body, dark: mix(paint.body, 0, .42), light: mix(paint.body, 255, .55) }); if (paint.wing) Object.assign(s, { wing: paint.wing, wing2: mix(paint.wing, 0, .28) }); if (paint.trail) Object.assign(s, { trail: mix(paint.trail, 255, .35), core: paint.trail }); return s;
+}
+const PAINTS = ["#e8344f", "#ff7a2a", "#ffc62e", "#a8d83a", "#2fae5a", "#17b8a8", "#3d9cf2", "#3a4fd0", "#8a4fe0", "#ff5fb0", "#f7f3ea", "#8b93a8", "#7a4a2a", "#2b2533"];
 const RIVALS = {
   pearl:  { name: "Pearl",  kind: "sprinter", body: "#f4f1ea", dark: "#b5b0c4", light: "#ffffff", wing: "#7fe0e8", wing2: "#3fb4c8", horn: "#ffc7d8", trail: "#aef4ff", size: .95, span: 42, horns: 2, spade: 2, sweep: 13, chord: .78, stats: { top: 1.035, accel: 1.03, turn: .96, weight: .72, stam: 75 } },
   soot:   { name: "Soot",   kind: "sprinter", body: "#4a4f63", dark: "#2b2e3d", light: "#8b93b0", wing: "#c8f03c", wing2: "#8cba1c", horn: "#d8dcea", trail: "#d6ff5a", size: .97, span: 44, horns: 3, spade: 1, sweep: 15, chord: .8, stats: { top: 1.03, accel: 1.02, turn: .97, weight: .78, stam: 80 } },
@@ -124,10 +154,11 @@ const STATS = {
   agility:  { name: "Agility",  color: "#2b9bdc", rows: s => [["Turning", Math.round(s.turn * 100) + "%"], ["Corner grip", Math.round(s.grip * 100) + "%"], ["Acceleration", Math.round(s.accel * 100) + "%"], ["Bash cooldown", (CONFIG.bash.cooldown * s.cool).toFixed(2) + "s"]] }
 };
 /* Dart's flight numbers from stat levels (1..20) and owned gear. */
-function dartStats(lv, gear = Save.data.gear) {
+function dartStats(lv, gear = Save.data.gear, dragon = Save.data.dragon) {
   const s = lv.speed - 1, p = lv.strength - 1, a = lv.agility - 1;
-  return { top: 1 + s * .0095, launch: 1 + s * .011, nitro: 1 + s * .035, knock: (1 + p * .05) * (gear.claw ? 1.2 : 1), dmg: (1 + p * .045) * (gear.claw ? 1.15 : 1), koCoins: 1 + p * .1, weight: (1 + p * .035) * (gear.plate ? 1.3 : 1), guard: gear.plate ? .8 : 1,
+  const out = { top: 1 + s * .0095, launch: 1 + s * .011, nitro: 1 + s * .035, knock: (1 + p * .05) * (gear.claw ? 1.2 : 1), dmg: (1 + p * .045) * (gear.claw ? 1.15 : 1), koCoins: 1 + p * .1, weight: (1 + p * .035) * (gear.plate ? 1.3 : 1), guard: gear.plate ? .8 : 1,
     turn: (1 + a * .011) * (gear.saddle ? 1.06 : 1), grip: (1 + a * .03) * (gear.saddle ? 1.15 : 1), accel: 1 + a * .03, cool: 1 - a * .025, stam: 100 + p * 3, magnet: !!gear.magnet };
+  const tr = DRAGONS[dragon].trait; for (const k in tr) out[k] *= tr[k]; return out;
 }
 const xpNeed = lv => 110 + lv * 55;
 const MAX_LEVEL = 30;

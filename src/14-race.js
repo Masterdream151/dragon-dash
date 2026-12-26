@@ -3,7 +3,7 @@ class Race {
   constructor(track, camera, hooks, input, attract) {
     const D = track.def, sv = Save.data; this.track = track; this.camera = camera; this.hooks = hooks; this.fx = new Particles(); this.clock = 0; this.time = 0; this.count = 3.6; this.state = attract ? "attract" : "countdown"; this.edge = D.edge; this.order = []; this.shots = []; this.floats = []; this.freeze = 0; this.nerve = .45 + D.world * .16; this.lastYou = -9; this.hint = !attract && sv.races < 2;
     this.tally = { bash: 0, ko: 0, perfect: 0, pick: 0, xp: 0, coins: 0 };
-    const dart = { ...DART, ...SKINS[sv.skin], name: "Dart", stats: DART.stats }; this.dragons = [new Dragon(dart, dartStats(sv.stats)), ...D.field.map(id => new Dragon(RIVALS[id]))]; this.player = this.dragons[0]; this.player.isPlayer = !attract;
+    const dart = mySpec(); this.dragons = [new Dragon(dart, dartStats(sv.stats)), ...D.field.map(id => new Dragon(RIVALS[id]))]; this.player = this.dragons[0]; this.player.isPlayer = !attract;
     const slots = [4, 0, 1, 2, 3, 5];                    // Dart starts fifth
     this.dragons.forEach((d, i) => { const k = slots[i]; if (attract) d.place(track, -300 + i * 90, (i % 2 ? 1 : -1) * 40); else d.place(track, -(70 + Math.floor(k / 2) * 105 + (k % 2) * 42), (k % 2 ? 1 : -1) * track.S[0].hw * .42); d.pilot = i || attract ? new AIPilot(.4 + (i * 37 % 60) / 100, i + 1, d.spec.kind) : new PlayerPilot(input); });
     this.player.abilCd = 5; this.player.abilMax = 5; for (const e of track.elements) { if ("gone" in e) e.gone = 0; if (e.cool) e.cool.clear(); }

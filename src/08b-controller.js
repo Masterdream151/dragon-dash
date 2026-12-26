@@ -13,10 +13,16 @@ class Controller {
     addEventListener("gamepaddisconnected", e => { if (e.gamepad.index !== this.index) return; const on = !!game.input.gp; this.index = -1; this.was = []; if (!on) return; game.pause(true); game.input.setTouch(matchMedia("(pointer: coarse)").matches); this.toast("Controller disconnected"); });
   }
   static brand(id) { return PAD_NAMES[/dualsense|dualshock|playstation|054c|^wireless controller/i.test(id) ? "ps" : /nintendo|joy-?con|switch|057e/i.test(id) ? "nintendo" : "xbox"]; }
+  /* live readout in Settings, for working out why a controller is not responding */
+  report(pads) {
+    const p = pads && (pads.find(q => q.buttons.some(b => b.pressed || b.value > .4)) || pads[0]), down = p ? p.buttons.map((b, i) => b.pressed || b.value > .4 ? i : -1).filter(i => i >= 0) : [];
+    const t = !pads ? "Controller: this page isn't allowed to use one. Open the website in Safari or Chrome." : !p ? "Controller: none found yet. Press any button on it." : "Controller: found " + p.id.slice(0, 60) + ". " + (down.length ? "Pressing button " + down.join(", ") : "Stick " + (p.axes[0] || 0).toFixed(1) + ", " + (p.axes[1] || 0).toFixed(1)) + ".";
+    if ($("padInfo").textContent !== t) $("padInfo").textContent = t;
+  }
   toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; this.toastT = 2.6; }
   poll(dt) {
     if (this.toastT > 0 && (this.toastT -= dt) <= 0) $("toast").hidden = true;
-    let pads; try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { return; } if (!pads.length) return;
+    let pads; try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { pads = null; } if (this.game.screen === "settings") this.report(pads); if (!pads || !pads.length) return;
     const held = p => p.buttons.map(b => b.pressed || b.value > .4), busy = p => p.buttons.some(b => b.pressed || b.value > .4) || Math.abs(p.axes[0] || 0) > .4 || Math.abs(p.axes[1] || 0) > .4;
     const g = this.game, I = g.input, p = (I.gp && pads.find(q => q.index === this.index)) || pads.find(busy); if (!p) return;
     if (!I.gp) { if (!busy(p)) return; if (this.index !== p.index) this.toast(Controller.brand(p.id).label + " connected"); this.index = p.index; this.was = held(p); I.useController(Controller.brand(p.id)); if (!I.active || g.paused) this.settle(); return; }   // the press that wakes it does nothing else

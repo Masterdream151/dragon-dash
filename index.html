@@ -145,7 +145,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 #rStars{font-size:44px}#lvup{padding:10px;border-radius:14px;background:#6b2fb3;color:#fff;font:400 21px/1.15 var(--show);animation:pop .5s}@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.08)}}
 #sum{display:grid;gap:2px;padding:10px 14px;border-radius:14px;background:#f0dcab;font-size:15px}#sum span{display:grid;grid-template-columns:1fr 84px 78px;text-align:right}#sum span>:first-child{text-align:left}#sum span:last-child{font:400 18px/1.4 var(--show);border-top:2px solid #b9955c}
 </style>
-<div class="veil" id="settings" hidden><div class="panel" role="dialog" aria-label="Settings"><h2>Settings</h2><button class="sw" data-sw="sfx">Sound effects<b></b></button><button class="sw" data-sw="music">Music<b></b></button><div class="seg" role="radiogroup" aria-label="Steering sensitivity"><span>Steering</span><button role="radio" data-steer="calm">Calm</button><button role="radio" data-steer="normal">Normal</button><button role="radio" data-steer="quick">Quick</button></div><button class="sw" data-sw="touch">Touch controls<b></b></button><p class="how"></p>
+<div class="veil" id="settings" hidden><div class="panel" role="dialog" aria-label="Settings"><h2>Settings</h2><button class="sw" data-sw="sfx">Sound effects<b></b></button><button class="sw" data-sw="music">Music<b></b></button><div class="seg" role="radiogroup" aria-label="Steering sensitivity"><span>Steering</span><button role="radio" data-steer="calm">Calm</button><button role="radio" data-steer="normal">Normal</button><button role="radio" data-steer="quick">Quick</button></div><button class="sw" data-sw="touch">Touch controls<b></b></button><p id="padInfo" style="padding:9px 12px;border-radius:14px;background:#f0dcab;font-size:15px"></p><p class="how"></p>
   <button class="big alt" data-go="code">Save code</button><button class="big bad" id="reset">Reset save data</button><div id="sure" hidden><p>This erases Dart's level, coins, gear, stars and times, here and in your account if you're signed in. It can't be undone.</p><div class="row" style="margin-top:12px"><button class="big bad" id="yes">Erase it all</button><button class="big alt" id="no">Keep my save</button></div></div><button class="big" data-go="title">Done</button></div></div>
 <style>
 #code textarea{display:block;width:100%;height:92px;padding:10px 12px;border:3px solid var(--wood);border-radius:14px;background:#fff;color:var(--ink);font:700 16px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:none;overflow-wrap:anywhere;word-break:break-all;user-select:text;-webkit-user-select:text}
@@ -950,10 +950,16 @@ class Controller {
     addEventListener("gamepaddisconnected", e => { if (e.gamepad.index !== this.index) return; const on = !!game.input.gp; this.index = -1; this.was = []; if (!on) return; game.pause(true); game.input.setTouch(matchMedia("(pointer: coarse)").matches); this.toast("Controller disconnected"); });
   }
   static brand(id) { return PAD_NAMES[/dualsense|dualshock|playstation|054c|^wireless controller/i.test(id) ? "ps" : /nintendo|joy-?con|switch|057e/i.test(id) ? "nintendo" : "xbox"]; }
+  /* live readout in Settings, for working out why a controller is not responding */
+  report(pads) {
+    const p = pads && (pads.find(q => q.buttons.some(b => b.pressed || b.value > .4)) || pads[0]), down = p ? p.buttons.map((b, i) => b.pressed || b.value > .4 ? i : -1).filter(i => i >= 0) : [];
+    const t = !pads ? "Controller: this page isn't allowed to use one. Open the website in Safari or Chrome." : !p ? "Controller: none found yet. Press any button on it." : "Controller: found " + p.id.slice(0, 60) + ". " + (down.length ? "Pressing button " + down.join(", ") : "Stick " + (p.axes[0] || 0).toFixed(1) + ", " + (p.axes[1] || 0).toFixed(1)) + ".";
+    if ($("padInfo").textContent !== t) $("padInfo").textContent = t;
+  }
   toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; this.toastT = 2.6; }
   poll(dt) {
     if (this.toastT > 0 && (this.toastT -= dt) <= 0) $("toast").hidden = true;
-    let pads; try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { return; } if (!pads.length) return;
+    let pads; try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { pads = null; } if (this.game.screen === "settings") this.report(pads); if (!pads || !pads.length) return;
     const held = p => p.buttons.map(b => b.pressed || b.value > .4), busy = p => p.buttons.some(b => b.pressed || b.value > .4) || Math.abs(p.axes[0] || 0) > .4 || Math.abs(p.axes[1] || 0) > .4;
     const g = this.game, I = g.input, p = (I.gp && pads.find(q => q.index === this.index)) || pads.find(busy); if (!p) return;
     if (!I.gp) { if (!busy(p)) return; if (this.index !== p.index) this.toast(Controller.brand(p.id).label + " connected"); this.index = p.index; this.was = held(p); I.useController(Controller.brand(p.id)); if (!I.active || g.paused) this.settle(); return; }   // the press that wakes it does nothing else
